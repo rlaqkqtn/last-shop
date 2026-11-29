@@ -1,7 +1,8 @@
 import {elementBonus} from './marketRules.js'
+export const BOSS_INTERVAL=4
 export const titles=['','아빠를 닮음','할아버지의 유산','화염의 후계자','가문의 자존심','최후의 마왕']
 const patterns=[{name:'화염 폭발',every:3,chance:.8,desc:'전체 1.7배 공격',kind:'area'},{name:'연속 공격',every:2,chance:.65,desc:'2회 공격',kind:'double'},{name:'마력 회복',every:4,chance:.75,desc:'최대 체력의 12% 회복',kind:'heal'},{name:'강력한 일격',every:4,chance:.7,desc:'2.2배 공격',kind:'heavy'}]
-const storyBossFor=(day,seed=0)=>{const g=Math.ceil(day/7),tier=Math.min(6,g),isBoss=day%7===0,stage=(day-1)%7+1;const elements=['ice','fire','lightning'],labels=['냉기','화염','번개'];const index=((Math.floor(seed)%3+day)%3+3)%3;const pattern=patterns[((Math.floor(seed)%4+day)%4+4)%4];const count=isBoss?1:Math.min(6,tier+Math.floor((stage-1)/3));const hp=(isBoss?140:85+stage*5)+75*(tier-1);return {g,isBoss,stage,count,name:isBoss?`제${g}대 마왕`:`제${g}대 마왕의 부하 ${stage}`,title:isBoss?titles[g-1]||`${g}대의 후계자`:'',element:elements[index],elementLabel:labels[index],hp,atk:(isBoss?14:9+Math.floor(stage/2))+4*(tier-1),def:5+2*(tier-1),party:tier,pattern}}
+const storyBossFor=(day,seed=0)=>{const g=Math.ceil(day/BOSS_INTERVAL),tier=Math.min(6,g),isBoss=day%BOSS_INTERVAL===0,stage=(day-1)%BOSS_INTERVAL+1;const elements=['ice','fire','lightning'],labels=['냉기','화염','번개'];const index=((Math.floor(seed)%3+day)%3+3)%3;const pattern=patterns[((Math.floor(seed)%4+day)%4+4)%4];const count=isBoss?1:Math.min(6,tier+Math.floor((stage-1)/3));const hp=(isBoss?140:85+stage*5)+75*(tier-1);return {g,isBoss,stage,count,name:isBoss?`제${g}대 마왕`:`제${g}대 마왕의 부하 ${stage}`,title:isBoss?titles[g-1]||`${g}대의 후계자`:'',element:elements[index],elementLabel:labels[index],hp,atk:(isBoss?14:9+Math.floor(stage/2))+4*(tier-1),def:5+2*(tier-1),party:tier,pattern}}
 // Endless stats grow on every day; keep the sprite/party caps independent of difficulty.
 export function bossFor(day,seed=0,endless=false){
  const b=storyBossFor(day,seed);if(!endless)return b;

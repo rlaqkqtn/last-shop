@@ -3,7 +3,7 @@ import {canMeetOldWoman} from './secretRoute.js'
 import { dealerPrice, lootNames } from './loot.js'
 export function recordRaid(s,boss,won,offers=[],rng=Math.random){
  if(s.ended||s.dayResult)return s
- return rollWedding({...s,dayResult:won?'win':'loss',party:[],wins:(s.wins||0)+Number(won),losses:(s.losses||0)+Number(!won),bossWins:(s.bossWins||0)+Number(won&&boss.isBoss),firstBossCleared:!!s.firstBossCleared||!!(won&&boss.isBoss&&boss.g===1),gold:s.gold+(won?100+boss.g*80:0),pendingOffers:won?offers:[],lootDraft:null},rng)
+ return rollWedding({...s,dayResult:won?'win':'loss',party:[],wins:(s.wins||0)+Number(won),losses:(s.losses||0)+Number(!won),bossWins:(s.bossWins||0)+Number(won&&boss.isBoss),firstBossCleared:!!s.firstBossCleared||!!(won&&boss.isBoss&&(boss.g===1||s.firstBossPending)),firstBossPending:!boss.isBoss&&!!s.firstBossPending,gold:s.gold+(won?100+boss.g*80:0),pendingOffers:won?offers:[],lootDraft:null},rng)
 }
 export function resolveOffer(s,offer,quantity=0,price=0,ratingDelta=0){
  if(s.ended||!offer||s.pendingOffers?.[0]!==offer||!Number.isInteger(quantity)||quantity<0||quantity>offer.quantity||!Number.isSafeInteger(price)||price<0||quantity>0&&price===0||s.gold<quantity*price)return s

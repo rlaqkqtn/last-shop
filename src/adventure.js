@@ -1,4 +1,4 @@
-import {bossFor,enemiesFor} from './campaign.js'
+import {bossFor,enemiesFor,BOSS_INTERVAL} from './campaign.js'
 import {officialGoods} from './marketRules.js'
 export const ENDINGS=[
  ['good','전설의 상인','30일 동안 공략에 한 번도 실패하지 않고 평판 60% 이상을 유지해 보자.','왕국 최고의 상인으로 이름을 남겼다.'],
@@ -23,7 +23,7 @@ export const rearPathOpen=s=>s.wedding?.argumentDay!=null
 // Four fictional RPG encounters: three guard trials, then one boss duel.
 export function castleBattle(s,stage){
  if(!castleGearReady(s)||!Number.isInteger(stage)||stage<1||stage>4)return null;
- const base=bossFor(Math.ceil(s.day/7)*7,s.patternSeed),g=base.g;
+ const base=bossFor(Math.ceil(s.day/BOSS_INTERVAL)*BOSS_INTERVAL,s.patternSeed),g=base.g;
  const target=stage===4?{...base,count:1}:{...base,isBoss:false,stage,count:1,name:`마왕성 수호 기사 ${stage}/3`,hp:55+stage*25+25*(g-1),atk:17+stage*3+3*(g-1),def:4+stage*2+2*(g-1)};
  const enemies=enemiesFor(target).map(e=>({...e,name:target.name}));
  return {boss:target,enemies,events:[],hp:target.hp,team:[merchantMember(s)],turn:0,log:[stage===4?'마왕과의 일대일 결투!':`수호 기사 ${stage}/3 · 도전 시작`],done:'',castleChallenge:true,castleStage:stage};
@@ -31,7 +31,7 @@ export function castleBattle(s,stage){
 export const DEVICE_COST={phone:1200,computer:1500}
 export function buyDevice(s,k){const p=DEVICE_COST[k];return !p||s.ended||!s.fridge||s[k]||s.gold<p?s:{...s,[k]:true,gold:s.gold-p}}
 export const couponAvailable=s=>((s.patternSeed+s.day*17)%5+5)%5===0&&!s.couponUsedDays?.includes(s.day)
-export function cartQuote(s,cart,coupon){const goods=officialGoods(s.day,s.region,!!s.dayResult,s.secretRoute==='hungry');const lines=Object.entries(cart).flatMap(([id,q])=>{const x=goods.find(x=>x.id===+id);return x&&Number.isSafeInteger(q)&&q>0&&q<=99?[{id:x.id,qty:q,name:x.name,price:deliveryPrice(x)}]:[]});const count=lines.reduce((n,x)=>n+x.qty,0),subtotal=lines.reduce((n,x)=>n+x.qty*x.price,0),applied=!!coupon&&couponAvailable(s),total=applied?Math.floor(subtotal*.85):subtotal;return {lines,count,subtotal,total,applied}}
+export function cartQuote(s,cart,coupon){const goods=officialGoods(s.day,s.region,false,s.secretRoute==='hungry');const lines=Object.entries(cart).flatMap(([id,q])=>{const x=goods.find(x=>x.id===+id);return x&&Number.isSafeInteger(q)&&q>0&&q<=99?[{id:x.id,qty:q,name:x.name,price:deliveryPrice(x)}]:[]});const count=lines.reduce((n,x)=>n+x.qty,0),subtotal=lines.reduce((n,x)=>n+x.qty*x.price,0),applied=!!coupon&&couponAvailable(s),total=applied?Math.floor(subtotal*.85):subtotal;return {lines,count,subtotal,total,applied}}
 export function checkout(s,cart,coupon){const q=cartQuote(s,cart,coupon);if(s.ended||!s.computer||(!s.endless&&s.day>=30)||!q.count||s.gold<q.total)return s;return {...s,gold:s.gold-q.total,couponUsedDays:q.applied?[...(s.couponUsedDays||[]),s.day]:s.couponUsedDays,parcelOrders:[...(s.parcelOrders||[]),...q.lines.map(x=>({id:x.id,qty:x.qty,day:s.day+1}))]}}
 export const readyParcels=s=>(s.parcelOrders||[]).filter(o=>o.day<=s.day)
 export function collectParcels(s){const due=readyParcels(s);if(!due.length||s.ended)return s;return {...s,parcelOrders:s.parcelOrders.filter(o=>o.day>s.day),items:s.items.map(x=>({...x,stock:x.stock+due.filter(o=>o.id===x.id).reduce((n,o)=>n+o.qty,0)}))}}

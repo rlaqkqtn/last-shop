@@ -16,9 +16,9 @@ export const regionalGoods=region=>itemsData.filter(x=>!x.element).map(x=>{
  if(!canEnchant(x)||!region)return x
  return catalog.find(y=>!y.element&&y.family===x.family&&y.tier===regionTier(region))||x
 })
-export const officialGoods=(day,region,night=true,special=false)=>regionalGoods(region).filter(x=>unlocked(x,day+Number(night),region)||special&&x.id===13)
+export const officialGoods=(day,region,night=false,special=false)=>regionalGoods(region).filter(x=>unlocked(x,day,region)||special&&x.id===13)
 export const demandPool=(day,region)=>[...new Set(officialGoods(day,region,false).filter(x=>x.icon!=='icon-banana'&&(x.icon!=='icon-armor'||day>(region>=1?1:unlockDay('icon-armor')))&&(day>1||region>0||['icon-sword','icon-shield'].includes(x.icon))).map(x=>x.icon))]
-export const dealerGoodsFor=(day,region,index,count,special=false)=>officialGoods(day,region,true,special).filter(x=>{
+export const dealerGoodsFor=(day,region,index,count,special=false)=>officialGoods(day,region,false,special).filter(x=>{
  if(count===1)return true
  if(index===1)return !canEnchant(x)
  if(index===0)return canEnchant(x)&&(count===2||['icon-sword','icon-shield','icon-armor'].includes(x.icon))
@@ -34,8 +34,15 @@ export const desiredElement=(icon,day,enemy,rng=Math.random)=>{
 export const forgeChoices=(x,day,region,skill=0)=>{
  if(!x||!canEnchant(x))return []
  // Same exact unenchanted model, never a change of grade or family.
- return catalog.filter(y=>y.id!==x.id&&!!y.element&&y.element!==x.element&&(y.baseId||y.id)===(x.baseId||x.id)&&y.tier===x.tier&&unlocked(y,day+1,region))
+ return catalog.filter(y=>y.id!==x.id&&!!y.element&&y.element!==x.element&&(y.baseId||y.id)===(x.baseId||x.id)&&y.tier===x.tier&&unlocked(y,day,region))
 }
 export const forgeCost=(x,y,skill=0)=>Math.max(5,Math.round((Math.max(0,y.cost-x.cost)+(x.element!==y.element?25:15))*(1-.15*skill)))
 export function forgeItem(s,sourceId,targetId){const x=s.items.find(v=>v.id===sourceId),y=s.items.find(v=>v.id===targetId);if(s.ended||!x?.stock||!y||!forgeChoices(x,s.day,s.region||0,s.smith||0).some(v=>v.id===targetId))return s;const cost=forgeCost(x,y,s.smith||0);if(s.gold<cost)return s;const design=s.designs?.[sourceId];return {...s,gold:s.gold-cost,items:s.items.map(v=>v.id===sourceId?{...v,stock:v.stock-1}:v.id===targetId?{...v,stock:v.stock+1}:v),designs:design?{...s.designs,[targetId]:[...design]}:s.designs}}
 export const stalls=[{name:'무기 상인',icons:['icon-sword','icon-mace','icon-shuriken']},{name:'방어구 상인',icons:['icon-shield','icon-armor']},{name:'마법 상인',icons:['icon-staff','icon-book','icon-talisman','icon-ticket']},{name:'물약·식품 상인',icons:['icon-potion-red','icon-potion-blue','icon-pizza','icon-banana']}].map((stall,i)=>({...stall,...stallPositions[i]}))
+
+// Base regional products first (including locked/empty slots); owned variants follow.
+const forgeOrder=['icon-sword','icon-shield','icon-armor','icon-staff','icon-book','icon-shuriken','icon-talisman','icon-mace','icon-potion-red','icon-potion-blue','icon-pizza','icon-banana'];
+export function forgeInventory(items,day,region=0,special=false){
+ const baseIds=new Set(regionalGoods(region).filter(canDesign).map(x=>x.id));
+ return items.filter(x=>canDesign(x)&&(baseIds.has(x.id)||x.stock>0)).map(x=>({...x,locked:!unlocked(x,day,region)&&!(special&&x.id===13)})).sort((a,b)=>Number(!baseIds.has(a.id))-Number(!baseIds.has(b.id))||forgeOrder.indexOf(a.icon)-forgeOrder.indexOf(b.icon)||a.tier-b.tier||a.id-b.id);
+}

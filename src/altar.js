@@ -1,5 +1,6 @@
 import {canUseAltar,canMeetOldWoman} from './secretRoute.js'
 import {lootNames} from './loot.js'
+import {BOSS_INTERVAL} from './campaign.js'
 export const FRIDGE_COST=600
 export const ALTAR_SLOTS=6
 export const altarRequired=slots=>slots.length===0?10:30
@@ -17,5 +18,5 @@ export function buyFridge(state){if(!canMeetOldWoman(state)||state.secretRoute!=
 
 export function equipDemon(state){
  if(!canUseAltar(state)||state.demonEquipped||(state.altarSlots||[]).length!==ALTAR_SLOTS)return state;
- return {...state,demonAwakened:true,demonEquipped:true,challengeGeneration:Math.ceil(state.day/7)};
+ return {...state,demonAwakened:true,demonEquipped:true,challengeGeneration:Math.ceil(state.day/BOSS_INTERVAL)};
 }
