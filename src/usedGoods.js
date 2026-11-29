@@ -1,7 +1,8 @@
 import {catalog} from './items.js'
+import {regionalGoods} from './marketRules.js'
 export const dealerNames=['장비 상인','포션 상인','희귀품 상인','특급 상인']
 export function makeUsed(offerId,icon,region=0,rng=Math.random){
- const choices=catalog.filter(x=>x.icon===icon&&!x.element&&!['icon-ticket','icon-pizza','icon-banana'].includes(x.icon)&&(x.tier||1)<=Math.max(1,region+1))
+ const choices=regionalGoods(region).filter(x=>x.icon===icon&&!['icon-ticket','icon-pizza','icon-banana'].includes(x.icon))
  if(!choices.length)return null
  const x=choices[Math.floor(rng()*choices.length)], condition=10+Math.floor(rng()*86)
  const potion=x.type==='potion', prefix=potion?(condition<30?'거의 다 마신':condition<65?'반쯤 마신':'조금 마신'):(condition<30?(icon==='icon-sword'||icon==='icon-mace'||icon==='icon-shuriken'?'녹슨':'심하게 낡은'):condition<65?'낡은':'조금 사용한')

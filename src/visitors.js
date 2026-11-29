@@ -1,12 +1,12 @@
 export const VISITOR_SLOTS=[70,200,330]
 export const patiencePct=h=>Math.max(0,Math.min(100,Math.ceil(h.left/h.max*100)))
 export function timeoutLine(h){return ({'성급함':'아, 너무 느려! 다른 곳에서 살게!','느긋함':'조금 더 기다리고 싶었지만, 다른 곳에서 살게.','까다로움':'응대가 별로군! 다른 상점으로 가지.','부유함':'시간이 더 귀하군. 다른 곳에서 사겠어.','구두쇠':'시간만 낭비했군. 다른 곳에서 살게.','수집가':'흠, 컬렉션 욕심은 났지만 다른 곳도 봐야겠군.','겁쟁이':'왠지 무서워… 다른 상점에 갈래.','친절함':'미안하지만 다른 상점도 들러볼게요.','허세쟁이':'이 정도 대우론 부족해. 다른 가게로 가지.','바나나':'바나나… 바나나…','거지':'더 기다릴 수가 없어요. 다른 곳으로 갈게요.'})[h.personality]||'너무 오래 기다렸어. 다른 곳에서 살게.'}
-export function stepVisitors(visitors,dt=100){
+export function stepVisitors(visitors,dt=100,freezeWait=false){
  const expired=[]
  const next=visitors.flatMap(h=>{
   if(h.phase==='leave'){const y=h.y+(h.step||4)*dt/100;return y>=280?[]:[{...h,y}]}
   if(h.phase==='enter'){const y=Math.max(178,h.y-(h.step||4)*dt/100);return [{...h,y,phase:y<=178?'wait':'enter'}]}
-  const left=Math.max(0,h.left-dt)
+  const left=Math.max(0,h.left-(freezeWait?0:dt))
   if(!left){expired.push(h);return [{...h,left:0,phase:'leave',line:timeoutLine(h)}]}
   return [{...h,left}]
  })
