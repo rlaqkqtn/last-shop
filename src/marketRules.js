@@ -1,3 +1,4 @@
+import {stallPositions} from './officialLayout.js'
 import {catalog,itemsData} from './items.js'
 export const elementNames={ice:'냉기',fire:'화염',lightning:'번개'}
 export const beats={ice:'fire',fire:'lightning',lightning:'ice'}
@@ -16,7 +17,7 @@ export const regionalGoods=region=>itemsData.filter(x=>!x.element).map(x=>{
  return catalog.find(y=>!y.element&&y.family===x.family&&y.tier===regionTier(region))||x
 })
 export const officialGoods=(day,region,night=true,special=false)=>regionalGoods(region).filter(x=>unlocked(x,day+Number(night),region)||special&&x.id===13)
-export const demandPool=(day,region)=>[...new Set(officialGoods(day,region,false).filter(x=>x.icon!=='icon-banana'&&(day>1||region>0||['icon-sword','icon-shield'].includes(x.icon))).map(x=>x.icon))]
+export const demandPool=(day,region)=>[...new Set(officialGoods(day,region,false).filter(x=>x.icon!=='icon-banana'&&(x.icon!=='icon-armor'||day>(region>=1?1:unlockDay('icon-armor')))&&(day>1||region>0||['icon-sword','icon-shield'].includes(x.icon))).map(x=>x.icon))]
 export const dealerGoodsFor=(day,region,index,count,special=false)=>officialGoods(day,region,true,special).filter(x=>{
  if(count===1)return true
  if(index===1)return !canEnchant(x)
@@ -37,4 +38,4 @@ export const forgeChoices=(x,day,region,skill=0)=>{
 }
 export const forgeCost=(x,y,skill=0)=>Math.max(5,Math.round((Math.max(0,y.cost-x.cost)+(x.element!==y.element?25:15))*(1-.15*skill)))
 export function forgeItem(s,sourceId,targetId){const x=s.items.find(v=>v.id===sourceId),y=s.items.find(v=>v.id===targetId);if(s.ended||!x?.stock||!y||!forgeChoices(x,s.day,s.region||0,s.smith||0).some(v=>v.id===targetId))return s;const cost=forgeCost(x,y,s.smith||0);if(s.gold<cost)return s;const design=s.designs?.[sourceId];return {...s,gold:s.gold-cost,items:s.items.map(v=>v.id===sourceId?{...v,stock:v.stock-1}:v.id===targetId?{...v,stock:v.stock+1}:v),designs:design?{...s.designs,[targetId]:[...design]}:s.designs}}
-export const stalls=[{x:65,name:'무기 상인',icons:['icon-sword','icon-mace','icon-shuriken']},{x:180,name:'방어구 상인',icons:['icon-shield','icon-armor']},{x:295,name:'마법 상인',icons:['icon-staff','icon-book','icon-talisman','icon-ticket']},{x:410,name:'물약·식품 상인',icons:['icon-potion-red','icon-potion-blue','icon-pizza','icon-banana']}]
+export const stalls=[{name:'무기 상인',icons:['icon-sword','icon-mace','icon-shuriken']},{name:'방어구 상인',icons:['icon-shield','icon-armor']},{name:'마법 상인',icons:['icon-staff','icon-book','icon-talisman','icon-ticket']},{name:'물약·식품 상인',icons:['icon-potion-red','icon-potion-blue','icon-pizza','icon-banana']}].map((stall,i)=>({...stall,...stallPositions[i]}))
