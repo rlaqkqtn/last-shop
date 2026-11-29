@@ -1,16 +1,26 @@
-# React + Vite
+# LAST SHOP v0.40
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+## 로컬 실행 (Windows PowerShell)
+Node.js 22.12 이상 권장.
 
-Currently, two official plugins are available:
+```powershell
+npm.cmd install
+npm.cmd run dev
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 배포
+GitHub 저장소 루트에 이 폴더의 내용 전체를 올린 뒤 Vercel에서 해당 저장소를 Import 합니다. Framework Vite, Build Command `npm run build`, Output Directory `dist`, Root Directory `./`. 환경변수나 DB 연결은 현재 필요하지 않습니다.
 
-## React Compiler
+게임 및 엔딩 기록은 브라우저 localStorage에 저장됩니다. 사이트 주소나 브라우저가 바뀌면 기존 저장 기록은 자동 이전되지 않습니다.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## v0.37
+초보 시장 아래 출구 → 별도 갈림길. 표지판 E 상호작용, 냉장고 설치 뒤 숨겨진 숲길 탐험. 마을 오른쪽 택시로 이미 해금한 지역 방문 가능(무료). 택시 이동은 상점의 소재지나 자리세를 바꾸지 않습니다.
 
-## Expanding the Oxlint configuration
+## v0.38
+창고 오른쪽 아래 뒷문에서 E → 별도 배송 마당 → 수령대 앞 E → 배송 받기. 컴퓨터 주문은 다음 날 도착하며, 수령 전까지 보관됩니다. 아래 출구 E로 창고에 복귀합니다. 낮과 밤 모두 방문 가능합니다.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## v0.39
+튜토리얼 모드: 자금 무한, 본편 저장과 분리, 이동/게시판/재고/판매/공략/야간 구매/정산 안내. 엔딩 아카이브는 메인 메뉴에서 항상 확인할 수 있습니다. 컴퓨터에서 해외여행표 15,000 G 구매 시 해외여행 엔딩이 열립니다.
+
+## v0.40
+튜토리얼 완료 후 스토리·무한 모드 해금. 두 모드 저장을 분리하고 무한 모드에서는 30일 제한과 엔딩 루트를 제거합니다. 매일 적의 체력·공격력·방어력이 증가하며, 30일 이후 용사 능력치도 보정됩니다. 파산하면 해당 도전만 종료되고 최고 기록(공략일·승리·최고 보유 골드·판매량)은 유지됩니다. 기록은 브라우저 로컬 저장이며 온라인 랭킹은 아닙니다.

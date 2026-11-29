@@ -1,122 +1,1120 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import {ENDINGS,endingId,finishEnding,gearSlot,wear,unwear,merchantMember,DEVICE_COST,buyDevice,couponAvailable,cartQuote,checkout,readyParcels,collectParcels,phoneOffer,fulfillPhone,canLineage,TRAVEL_COST,buyTravelTicket} from './adventure'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { itemsData, catalog, rentFor } from './items'
+import './shop.css'
+import { LOOT_AGE_LIMIT, lootNames, preference, normalizeLoot, ageLoot, dealerPrice, lootCount } from './loot'
+import { bossFor, enemiesFor, ending, action, endlessMember } from './campaign'
+import {FRIDGE_COST, ALTAR_SLOTS, altarRequired, altarCount, depositAltar, buyFridge, equipDemon} from './altar'
+import {DemonArmor,armorParts} from './DemonArmor'
+import { PixelEditor, Customizer, CharacterArt, weaponGroup, Tabs, regions } from './extras'
+import {recordRaid,resolveOffer,sellBatch,nextDayState} from './transactions'
+import {makeUsed,usedBuyPrice,usedSellPrice,sellUsed,normalizeUsed,usedDealerIndex,dealerNames} from './usedGoods'
+import {VISITOR_SLOTS,patiencePct,timeoutLine,stepVisitors,addParty,POOR_CHANCE,countArrivals,acceptsItem,bananaRatingBonus,giftProtection,isBanana} from './visitors'
+import { stepFor, saleLimit, lootLimit, initialSale, initialLoot } from './negotiation'
 
-function App() {
-  const [count, setCount] = useState(0)
+import {firstBossClearedFromSave,canMeetOldWoman,canUseAltar,reportOldWoman} from './secretRoute'
 
+import {JOBS,memberFor,attendWedding,visitCouple} from './town'
+import {elementNames,beats,weakness,unlocked,officialGoods,demandPool,desiredElement,forgeChoices,forgeCost,forgeItem,canDesign,stalls} from './marketRules'
+
+const KEY = 'lastshop_save'
+const ENDLESS_KEY='lastshop_endless_save', RECORD_KEY='lastshop_endless_records'
+const readRecords=()=>{try{return JSON.parse(localStorage.getItem(RECORD_KEY))||{}}catch{return {}}}
+const recordRun=(old,s)=>({days:Math.max(old.days||0,s.wins+s.losses),wins:Math.max(old.wins||0,s.wins||0),gold:Math.max(old.gold||0,s.gold||0),sales:Math.max(old.sales||0,s.soldCount||0)})
+const MARKET_W=480, MARKET_H=320, TOWN_W=720, TOWN_H=460
+const int=(v,d=0,min=0,max=100000000)=>Number.isFinite(v)?Math.max(min,Math.min(max,Math.floor(v))):d
+const skillBalance=s=>Math.max(0,1+(s.bossWins||0)-(s.eye?5:0)-(s.haggle||0)-(s.speed||0)-(s.smith||0))
+const upgrade=(s,key,cost,max)=>skillBalance(s)<cost||Number(s[key]||0)>=max?s:{...s,[key]:key==='eye'?true:(s[key]||0)+1}
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n))
+const cleanName=(v,fallback)=>typeof v==='string'&&v.trim()?v.trim().slice(0,24):fallback
+const art = (n) => `${import.meta.env.BASE_URL}pixel/${n}.png`
+
+const fresh = () => ({
+  day: 1, playerName:'상점주인',shopName:'LAST SHOP',
+  gold: 500,
+  rent: 150, region: 0, appearance: {hair:0,shirt:0,skin:0}, designs: {}, dayResult: null,
+  soldCount: 0, dailyVisitors:0,totalVisitors:0,rescueEvent:null,
+  rating: 3.5,
+  items: catalog.map((x) => ({ ...x })),
+  lootItems: [], usedItems: [], pendingOffers: [], lootDraft:null,
+  lootIntroSeen: false,
+  modeUnlocked: false,
+  eye: false,
+  haggle: 0,
+  speed: 0, smith: 0,
+  wins: 0,
+  losses: 0,
+  orders: [],
+  party: [],
+  seen: {},
+  ended: false,
+  bankrupt: false, rescueUsed:false, rescueTickets:0, firstGift:false, secretRoute:"new", pizzaGiven:0, oldTalkDay:null, demonRecipeKnown:false, fridge:false, altarSlots:[], demonGeneration:null, demonAwakened:false, demonEquipped:false, challengeGeneration:null,
+  bossWins:0,firstBossCleared:false,wedding:null,weddingRollDay:null,
+  tunnelFund:0,tunnelOpen:false,equipment:{},bananaSold:false,computer:false,phone:false,cityVisited:false,parcelOrders:[],couponUsedDays:[],phoneDay:null,endingId:null,
+  patternSeed: Math.floor(Math.random()*2147483647),
+})
+
+function load(endless=false) {
+  try {
+    let local=null;try{local=localStorage.getItem(endless?ENDLESS_KEY:KEY)}catch{}
+    const raw = local || (endless?'null':decodeURIComponent(document.cookie.match(/(?:^|; )lastshop_v5=([^;]+)/)?.[1] || 'null'))
+    const parsed = JSON.parse(raw)
+    if (!parsed || !Array.isArray(parsed.items)) return null
+    return {
+      ...fresh(),
+      ...parsed,
+      playerName:cleanName(parsed.playerName,'상점주인'),shopName:cleanName(parsed.shopName,'LAST SHOP'),
+      bankrupt: parsed.gold < 0 || !!parsed.bankrupt,
+      ended: parsed.gold < 0 || !!parsed.ended,
+      endless,day:int(parsed.day,1,1,endless?Number.MAX_SAFE_INTEGER:30), region:int(parsed.region,0,0,3), gold:int(parsed.gold,500,-Number.MAX_SAFE_INTEGER,endless?Number.MAX_SAFE_INTEGER:100000000),
+      speed:int(parsed.speed,0,0,5), smith:int(parsed.smith,0,0,2), haggle:int(parsed.haggle,0,0,5),
+      dailyVisitors:int(parsed.dailyVisitors,0), totalVisitors:int(parsed.totalVisitors,Object.values(parsed.seen||{}).reduce((n,v)=>n+(Number.isFinite(v)?Math.max(0,v):0),0),0,Number.MAX_SAFE_INTEGER),
+      rescueEvent:parsed.rescueEvent&&Number.isFinite(parsed.rescueEvent.amount)&&parsed.rescueEvent.amount>0?parsed.rescueEvent:null,
+      firstGift:!!(parsed.firstGift||parsed.rescueUsed||parsed.rescueTickets>0),
+      rent: rentFor(parsed.day, int(parsed.region,0,0,3)),
+      pendingOffers:Array.isArray(parsed.pendingOffers)?parsed.pendingOffers.filter(x=>x&&Number.isFinite(x.market)&&x.market>0&&Number.isInteger(x.quantity)&&x.quantity>0&&Object.hasOwn(lootNames,x.id)):[],
+      orders:Array.isArray(parsed.orders)?parsed.orders.filter(o=>o&&catalog.some(x=>x.id===o.id)&&Number.isInteger(o.day)):[],
+      designs:Object.fromEntries(Object.entries(parsed.designs||{}).filter(([id,v])=>Array.isArray(v)&&v.length===256)),
+      party:Array.isArray(parsed.party)?parsed.party.filter(h=>h&&!h.poor&&Number.isFinite(h.hp)&&Number.isFinite(h.atk)).slice(0,6).map(h=>h.i===11&&!h.innate?memberFor(h,h):h):[],
+      bossWins: parsed.bossWins ?? (parsed.wins||0),
+      firstBossCleared:firstBossClearedFromSave(parsed),
+      oldTalkDay:firstBossClearedFromSave(parsed)?(parsed.oldTalkDay??null):null,
+      items: catalog.map((i) => ({
+        ...i,
+        stock: int(parsed.items.find((j) => j?.id === i.id)?.stock,i.stock),
+      })),
+      usedItems:normalizeUsed(parsed.usedItems),
+      lootItems: normalizeLoot(Array.isArray(parsed.lootItems) ? parsed.lootItems : [], parsed.day),
+      rating: Number.isFinite(parsed.rating)?clamp(parsed.rating,0,5):3.5,
+      equipment:Object.fromEntries(Object.entries(parsed.equipment||{}).filter(([slot,id])=>catalog.some(x=>x.id===id&&gearSlot(x)===slot))),
+      parcelOrders:Array.isArray(parsed.parcelOrders)?parsed.parcelOrders.filter(o=>o&&catalog.some(x=>x.id===o.id)&&Number.isSafeInteger(o.qty)&&o.qty>0&&o.qty<=99&&Number.isInteger(o.day)):[],
+      couponUsedDays:Array.isArray(parsed.couponUsedDays)?parsed.couponUsedDays.filter(Number.isInteger):[],
+      cityVisited:!!parsed.cityVisited,
+      tunnelFund:int(parsed.tunnelFund,0,0,500),
+      tunnelOpen:!!parsed.tunnelOpen||int(parsed.tunnelFund,0,0,500)>=500,
+    }
+  } catch {
+    return null
+  }
+}
+
+function store(state,endless=false) {
+  try { localStorage.setItem(endless?ENDLESS_KEY:KEY, JSON.stringify(state)); if(endless)return true; try{document.cookie='lastshop_v5=; Max-Age=0; Path=/; SameSite=Lax'}catch{}; return true } catch {}
+  if(endless)return false;
+  try { const compact=encodeURIComponent(JSON.stringify({...state,items:state.items.map(({id,stock})=>({id,stock}))})); if(compact.length>3700)return false; document.cookie='lastshop_v5='+compact+'; Max-Age=31536000; Path=/; SameSite=Lax'; return document.cookie.includes('lastshop_v5='+compact) } catch {return false}
+}
+
+const preferenceLabel = {"icon-sword":"검","icon-shield":"방패","icon-armor":"갑옷","icon-potion-red":"회복 포션","icon-potion-blue":"마나 포션","icon-staff":"마법 지팡이","icon-book":"마법 책","icon-shuriken":"수리검","icon-talisman":"부적","icon-mace":"철퇴","icon-ticket":"메직 패스","icon-pizza":"피자","icon-banana":"바나나"};
+const likes = acceptsItem;
+const regionAllows=(x,region)=> (x.tier||1)>=Math.min(4,region+1) || (x.type==='potion' && region===0);
+const unlockedItem=unlocked;
+const preferenceText=h=>(h.preferenceElement?elementNames[h.preferenceElement]+'의 ':'')+(preferenceLabel[h.preference]||'장비');
+const lineFor=(hero,item,ok)=>{
+  if(hero?.personality==='바나나') return ok ? '바나나! 바나나 바나나!' : '바나나… 바나나.'
+  if(!ok) return hero?.poor ? '다음엔 꼭 갚을게요…' : '흥, 다른 상점을 가보지.'
+  if(hero?.poor) return '감사합니다!'
+  const t=hero?.personality
+  if(t==='까다로움') return '음, 디자인이 별로군! 그래도 이걸로 하지.'
+  if(t==='성급함') return '좋아! 빨리빨리 챙겨 갈게!'
+  if(t==='부유함') return '음, 마음에 들어. 값은 상관없어.'
+  if(t==='느긋함') return '천천히 둘러봤는데 꽤 괜찮네.'
+  if(t==='구두쇠') return '딱 필요한 만큼만 사겠어.'
+  if(t==='수집가') return '오, 수집 목록에 넣을 만한 물건이군.'
+  if(t==='겁쟁이') return '위험하진 않겠지…? 이걸로 할게.'
+  if(t==='친절함') return '고마워요! 좋은 거래였어요.'
+  if(t==='허세쟁이') return '흥, 이 정도면 내 품격에 맞는군.'
+  return '좋아, 이걸로 부탁하지.'
+};
+
+const names = ['레온', '카일', '루카', '에단', '노아', '로웬', '아서', '세라', '미카', '테오', '이리스', '바나나']
+const personalities = [
+  ['일반적', 50, 1],
+  ['느긋함', 90, 1],
+  ['성급함', 25, 0.95],
+  ['부유함', 40, 1.4],
+  ['구두쇠', 60, 0.75],
+  ['까다로움', 35, 1.1],
+  ['수집가', 55, 1.05],
+  ['겁쟁이', 45, 0.9],
+  ['친절함', 70, 1.0],
+  ['허세쟁이', 30, 1.2],
+]
+const traitInfo = {
+  일반적: '대기 50초. 기본 소지금과 일반적인 가격 협상.',
+  느긋함: '대기 90초. 기본 소지금과 일반적인 가격 협상.',
+  성급함: '대기 25초. 기본 소지금의 95%.',
+  부유함: '대기 40초. 기본 소지금의 140%.',
+  구두쇠: '대기 60초. 기본 소지금의 75%, 가격 허용 배율 0.12 감소.',
+  까다로움: '대기 35초. 기본 소지금의 110%.',
+  수집가: '대기 55초. 희귀한 종류를 좋아하고 보통보다 조금 더 지불합니다.',
+  겁쟁이: '대기 45초. 소지금이 적고 전투용보다는 안전한 물건을 선호합니다.',
+  친절함: '대기 70초. 평균적인 소지금, 거래 성공 시 호평을 남기기 쉽습니다.',
+  허세쟁이: '대기 30초. 소지금이 많고 비싼 물건을 선호합니다.',
+  바나나: '대기 100초. 기본 소지금의 150%. 아무 상품이나 구매하면 평판 +6%p, 바나나 구매 시 +10%p. 가격 허용 범위도 넓습니다.',
+  거지: '무료 증정을 요청합니다. 첫 증정은 파산 구제 1회 보장. 이후 숨은 부자에게 증정 시 10% 확률로 추가 구제 기회 획득.',
+}
+
+const lootPool = [
+  { id: 'horn', name: '마왕의 뿔', price: 130, desc: '희귀 재료. 다음 장비 제작에 쓸 만하다.' },
+  { id: 'gem', name: '화염 결정', price: 95, desc: '속성 장비에 활용할 수 있는 반짝이는 결정.' },
+  { id: 'coin', name: '고대 금화', price: 70, desc: '수집가와 상인들이 선호하는 오래된 금화.' },
+  { id: 'cloth', name: '어둠 망토 조각', price: 110, desc: '마왕성에서 얻은 천 조각. 은근 비싸게 팔린다.' },
+  { id: 'orb', name: '마력의 구슬', price: 90, desc: '마력을 간직한 구슬.' },
+  { id: 'scale', name: '마왕의 비늘', price: 85, desc: '단단한 마력의 비늘.' },
+  { id: 'seal', name: '심연의 인장', price: 115, desc: '고대의 마법 인장.' },
+  { id: 'crystal', name: '검은 수정', price: 105, desc: '어둠의 마력이 모인 수정.' },
+  { id: 'crown', name: '마왕의 왕관 조각', price: 140, desc: '왕좌의 힘을 담은 조각.' },
+]
+
+function makeVisitor(rating, tier=1, region=0, day=1, x=200, enemyElement="") {
+  const rosterCount = 12
+  const i = Math.floor(Math.random() * rosterCount)
+  const banana = i===rosterCount-1
+  const p = banana ? ['바나나', 100, 1.5] : personalities[Math.floor(Math.random() * personalities.length)]
+  const poor=banana?false:Math.random()<POOR_CHANCE, richRoll=Math.random();
+  const regionBoost = 1 + region * 0.45
+  const baseGold = Math.round((180 + Math.random() * 100) * (0.6 + rating * 0.16) * p[2] * regionBoost)
+  const preferencePool=demandPool(day,region)
+
+  const step = poor ? 4 : p[0]==='성급함' ? 6.6 : p[0]==='느긋함' ? 2.6 : p[0]==='부유함' ? 5 : p[0]==='겁쟁이' ? 4.8 : p[0]==='허세쟁이' ? 5.2 : p[0]==='바나나' ? 4.4 : 4
+  const preference=banana ? 'icon-banana' : (preferencePool[Math.floor(Math.random()*preferencePool.length)]||'icon-sword')
+  const uid=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)
+  return {
+    uid,x,job:poor?'거지':JOBS[i],oldItem:poor||banana?null:makeUsed(uid,preference,region),
+    i,
+    name: names[i]||`손님${i+1}`,
+    personality: poor?'거지':p[0], poor, richRoll, rescueRoll:Math.random(), step, banana,
+    preference, preferenceElement:poor||banana?'':desiredElement(preference,day,enemyElement),
+    max: p[1] * 1000,
+    left: p[1] * 1000,
+    gold: poor?35:Math.round(baseGold*(1+.38*(tier-1))), richGold:Math.round(baseGold*3*(1+.38*(tier-1))),
+    y: 272,
+    phase: 'enter',
+  }
+}
+
+function makeLootOffers(team, day, bulk=false) {
+  if(!team.length)return [];
+  const count = bulk ? 3 : Math.min(team.length, 2)
+  return Array.from({ length: count }, (_, idx) => {
+    const owner = team[idx % team.length]
+    const sample = lootPool[(bulk?day*3+idx:day+idx+owner.i) % lootPool.length]
+    const market = sample.price + Math.floor(day * 4)
+    return {
+      ...sample,
+      owner: owner.name,
+      ownerIndex: owner.i,
+      quantity: bulk ? 10 + Math.floor(Math.random()*11) : 1 + Math.floor(Math.random()*4),
+      market,
+      min: Math.round(market * 0.65),
+      suggested: Math.round(market * 0.82),
+      max: Math.round(market * 1.25),
+    }
+  })
+}
+
+function heroSprite(hero, dir = 'front', frame = 0) {
+  if (!hero) return ''
+  if(hero.poor)return art(`poor-${dir}-${frame}`)
+  if (dir === 'back') return art(`hero-${hero.i}-back-${frame}`)
+  if (dir === 'side') return art(`hero-${hero.i}-1-${frame}`)
+  return art(`hero-${hero.i}-0-${frame}`)
+}
+
+function merchantSprite(dir='front',frame=0,a){return art(a?`custom-${Math.max(0,Math.min(4,a.hair||0))}-${Math.max(0,Math.min(4,a.shirt||0))}-${Math.max(0,Math.min(2,a.skin||0))}-${dir}-${frame}`:`merchant-${dir}-${frame}`)}
+
+function PlayerSprite({player,state}){const style={left:player.x,top:player.y,transform:`translate(-50%,-100%) scaleX(${player.flip?-1:1})`};const weapon=state.items.find(x=>x.id===state.equipment?.weapon);return state.demonEquipped?<DemonArmor className="sprite demon-world" style={style} dir={player.dir}/>:<><img className="sprite" style={style} src={merchantSprite(player.dir,player.frame,state.appearance)} alt="상점주인"/>{weapon&&<span className='player-equipped' style={{left:player.x+9,top:player.y-17}}><Icon item={weapon} designs={state.designs}/></span>}</>}
+
+function Icon({ item, designs }) {
+  if(designs?.[item.id])return <CharacterArt pixels={designs[item.id]}/>;
+  return <span className={`item-icon ${item.icon}`} style={{ '--blade': item.id === 1 ? '#8ee5ff' : '#c5cbd7' }} />
+}
+
+function Shelf({ items, type, title, designs }) {
+  const list = items
+    .filter((x) => x.type === type && x.stock > 0)
+    .sort((a, b) => b.price - a.price)
+    .slice(0, 5)
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <div className={`shelf ${type}`}>
+      <b className="plaque">{title}</b>
+      <div className="slots">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div className="slot" key={i} title={list[i]?.name || '빈 액자'}>
+            {list[i] && (
+              <>
+                <Icon item={list[i]} designs={designs}/>
+                <small>{list[i].stock}</small>
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }
 
-export default App
+function LootIcon({ id }) {
+  return <span className={`loot-icon loot-${id}`} />
+}
+
+function ForestBorder(){const points=[];for(let x=18;x<720;x+=42){if(Math.abs(x-360)>48)points.push([x,27]);if(Math.abs(x-360)>49)points.push([x,450])}for(let y=72;y<440;y+=42){points.push([12,y],[708,y])}return <div className="forest-border" aria-hidden="true">{points.map(([x,y],i)=><img key={i} src={art('forest-tree')} style={{left:x,top:y,transform:`translate(-50%,-100%) scale(${i%3===0?1.12:.92})`}}/>)}</div>}
+function ForestRoad({revealed}){const trees=[];for(let y=48;y<=152;y+=34)for(let x=16;x<480;x+=37){if(Math.abs(x-240)<39)continue;trees.push([x,y])}for(let y=268;y<=320;y+=30)for(let x=16;x<480;x+=37){if(revealed&&Math.abs(x-240)<39)continue;trees.push([x,y])}return <div className="forest-road" aria-hidden="true"><div className="east-west-road"/><div className="village-road"/>{revealed&&<><div className="hidden-city-road"/><div className="road-tracks"/></>}{trees.map(([x,y],i)=><img key={i} src={art('forest-tree')} style={{left:x,top:y,transform:`translate(-50%,-100%) scale(${i%4===0?1.13:.93})`}}/>)}</div>}
+
+export default function App() {
+  const [storyData,setStoryData]=useState(load)
+  const [practice,setPractice]=useState(null)
+  const [endlessData,setEndlessData]=useState(()=>load(true))
+  const [mode,setMode]=useState('story'),[newMode,setNewMode]=useState('story')
+  const [records,setRecords]=useState(readRecords)
+  const endless=mode==='endless'
+  const tutorial=practice!==null
+  const data=tutorial?practice:endless?endlessData:storyData
+  const setData=update=>tutorial?setPractice(s=>{if(!s)return s;const next=typeof update==='function'?update(s):update;return next===s?s:{...next,gold:1000000000}}):endless?setEndlessData(update):setStoryData(update)
+  const [archive,setArchive]=useState(()=>{try{return JSON.parse(localStorage.getItem("lastshop_archive"))||{}}catch{return {}}}); const [hint,setHint]=useState(null); const [cart,setCart]=useState({}); const [coupon,setCoupon]=useState(false); const [guardPhase,setGuardPhase]=useState(0)
+  const [custom,setCustom]=useState({hair:0,shirt:0,skin:0}); const [playerName,setPlayerName]=useState(''); const [shopName,setShopName]=useState(''); const [visitRegion,setVisitRegion]=useState(null); const [tab,setTab]=useState('전체'); const [designId,setDesignId]=useState(3)
+  const [dealerIndex,setDealerIndex]=useState(0)
+  const [officialIndex,setOfficialIndex]=useState(0)
+  const lootLock=useRef(false)
+  const tradeLock=useRef(false), resultLock=useRef(false), dayLock=useRef(false)
+  const [screen, setScreen] = useState('menu')
+  const [modal, setModal] = useState('')
+  const [room, setRoom] = useState('shop')
+  const [player, setPlayer] = useState({ x: 200, y: 118, dir: 'front', flip: false, frame: 0 })
+  const [visitors,setVisitors]=useState([])
+  const visitorsRef=useRef([])
+  const [activeId,setActiveId]=useState(null)
+  const [buyOld,setBuyOld]=useState(false)
+  function updateVisitors(next){visitorsRef.current=next;setVisitors(next)}
+  const hero=visitors.find(v=>v.uid===activeId)||null
+  const waitingVisitors=visitors.filter(v=>v.phase==='wait')
+  const hasVisitors=visitors.length>0
+  const [itemId, setItemId] = useState(1)
+  const [price, setPrice] = useState(240)
+  const [note, setNote] = useState('')
+  const [toast,setToast]=useState(null)
+  const [saveError,setSaveError]=useState(false)
+  function announce(message){setToast({message,id:Date.now()})}
+  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(null),2700);return()=>clearTimeout(t)},[toast])
+  const [dawn,setDawn]=useState(null)
+  useEffect(()=>{if(!dawn)return;const t=setTimeout(()=>setDawn(null),2200);return()=>clearTimeout(t)},[dawn])
+  const [scale, setScale] = useState(1)
+  const coolRef=useRef(3000)
+  function setCool(n){coolRef.current=n}
+  const [battle, setBattle] = useState(null)
+  const [battleReady,setBattleReady]=useState(false)
+  useEffect(()=>{setBattleReady(false);if(!battle?.done)return;const timer=setTimeout(()=>setBattleReady(true),680);return()=>clearTimeout(timer)},[battle])
+  const [lootQueue, setLootQueue] = useState([])
+  const [lootOffer, setLootOffer] = useState(null)
+  const [lootPrice, setLootPrice] = useState(0)
+  const [lootPatience, setLootPatience] = useState(100)
+  const [lootQty, setLootQty] = useState(1)
+  const [lastBattleWon, setLastBattleWon] = useState(false)
+  const [pendingTeam, setPendingTeam] = useState([])
+  const view = useRef(null)
+  const keys = useRef(new Set())
+
+  const state = data || fresh()
+  const townRegion=visitRegion??(state.region||0), atHome=townRegion===(state.region||0), oldTown=townRegion===0; const weddingRegion=state.wedding?.region??0;
+  const boss = bossFor(state.day, state.patternSeed,endless)
+  const eid=endingId(state), endEntry=ENDINGS.find(x=>x[0]===eid)||ENDINGS[1];const quote=cartQuote(state,cart,coupon),call=phoneOffer(state);
+  useEffect(()=>{if(endless||!data?.ended||archive[eid])return;if(tutorial&&eid!=='tutorial')return;const next={...archive,[eid]:{day:data.day}};setArchive(next);try{localStorage.setItem("lastshop_archive",JSON.stringify(next))}catch{}},[data?.ended,eid,archive,tutorial,endless]);
+  useEffect(()=>{if(room!=="castle"||modal)return;const t=setInterval(()=>setGuardPhase(v=>(v+1)%4),1250);return()=>clearInterval(t)},[room,modal]);
+  const rescueEvent=state.rescueEvent
+  const rescuing=!!rescueEvent
+  const [rescueElapsed,setRescueElapsed]=useState(0)
+  useEffect(()=>{
+    if(screen!=='shop'||!rescueEvent||dawn)return
+    setRoom('shop');setModal('');setActiveId(null);keys.current.clear();updateVisitors([])
+    setPlayer({x:200,y:118,dir:'front',flip:false,frame:0});setRescueElapsed(0)
+    const began=Date.now();let shown=false
+    const timer=setInterval(()=>{
+      const elapsed=Date.now()-began;setRescueElapsed(elapsed)
+      if(elapsed>=1500&&!shown){shown=true;announce(`자리세 ${rescueEvent.amount} G 대신 납부 · 보유 골드 유지`);setNote('은혜를 기억한 손님이 자리세를 대신 내주었습니다.')}
+      if(elapsed>=5200){clearInterval(timer);setData(s=>s.rescueEvent===rescueEvent?{...s,rescueEvent:null}:s)}
+    },80)
+    return ()=>clearInterval(timer)
+  },[screen,rescueEvent,dawn])
+  const dealerCount=Math.min(4,1+Math.floor((state.day-1)/3))
+  const dealerSpots=[
+    {x:315,y:72,name:'장비 상인'},
+    {x:120,y:84,name:'포션 상인'},
+    {x:315,y:183,name:'희귀품 상인'},
+    {x:120,y:183,name:'특급 상인'},
+  ]
+  const dealers=dealerSpots.slice(0,dealerCount).map((d,i)=>({...d,i}))
+  const tunnelReady=!!state.tunnelOpen||(state.tunnelFund||0)>=500
+  const dealerSeed=state.patternSeed+dealerIndex
+  const dealerGoods=catalog.filter(x=>!x.element&&unlockedItem(x,state.day+1,townRegion)&&(x.tier||1)<=Math.min(6,1+Math.floor(state.day/3))).filter(x=>dealerCount===1|| (dealerIndex===0?x.type==='equipment'&&(x.tier||1)<=2:dealerIndex===1?x.type==='potion':dealerIndex===2?x.type==='equipment'&&(x.tier||1)>=2:x.type==='equipment'&&(x.tier||1)>=3))
+  const available = state.items.filter((x) => x.stock > 0 && regionAllows(x,state.region||0) && unlockedItem(x,state.day,state.region||0))
+  const filtered = xs=>xs.filter(x=>tab==='전체'||weaponGroup(x)===tab);
+  const chosen = filtered(available).find(x=>x.id===itemId)
+  const ratingPercent = Math.round(state.rating * 20)
+  const rank =
+    ratingPercent >= 90
+      ? '전설의 상점'
+      : ratingPercent >= 70
+        ? '신뢰받는 상점'
+        : ratingPercent >= 50
+          ? '평범한 상점'
+          : ratingPercent >= 30
+            ? '불친절한 상점'
+            : '기피하는 상점'
+  const skillPoints = skillBalance(state)
+  const patiencePercent = hero ? Math.ceil((hero.left / hero.max) * 100) : 0
+  const mood = patiencePercent > 60 ? 0 : patiencePercent > 30 ? 1 : 2
+  const unlockedModes=!!archive.tutorial
+  const canContinue = unlockedModes&&Boolean(storyData)
+  const goldLabel=tutorial?'∞':state.gold
+  const trainingSteps=[['이동하기','WASD 또는 방향키를 눌러 움직여 보세요.',state.tutorialMoved],['게시판 확인','오른쪽 위 마왕 게시판 앞에서 E키를 누르세요.',state.tutorialBoard],['재고 확인','왼쪽 문 E → 창고 왼쪽 위 재고 상자 E. ESC로 닫고 아래 출구 E로 복귀하세요.',state.tutorialStock],['첫 판매','카운터에서 손님을 기다렸다가 E. 선호 상품을 선택하고 가격을 조절하여 판매하세요.',state.soldCount>0],['공략 체험','손님이 떠나면 영업 종료 · 공략 시작을 누르고 결과를 확인하세요.',state.dayResult==='win'],['밤의 마을','상점 아래 입구에서 E키를 눌러 마을로 나가세요. 전리품 매입 제안은 먼저 정산하세요.',state.tutorialTown],['상품 구매','마을 왼쪽 위 공식 상회 E → 무기 또는 방어구 상인 앞 E → 즉시 구매 또는 배송 주문.',state.tutorialBought],['하루 마무리','상단의 다음 날로 버튼을 눌러 자리세를 정산하고 튜토리얼을 완료하세요.',state.ended&&state.endingId==='tutorial']]
+  const trainingReady=!!(state.tutorialMoved&&state.tutorialBoard&&state.tutorialStock&&state.soldCount>0)
+  const trainingFinish=trainingReady&&state.dayResult==='win'&&state.tutorialTown&&state.tutorialBought
+  const trainingCurrent=trainingSteps.findIndex(x=>!x[2])
+  useEffect(()=>{if(tutorial&&screen==='shop'&&!state.tutorialMoved&&(player.x!==200||player.y!==118))setData(s=>({...s,tutorialMoved:true}))},[tutorial,screen,player.x,player.y,state.tutorialMoved])
+  const oldWomanAvailable=canMeetOldWoman(state)
+  const night=!!state.dayResult&&!state.pendingOffers?.length
+  const weddingPending=!!state.wedding&&!state.wedding.attended
+  const largeRoom=['bazaar','town','secret','official','crossroads','castle','bananaCastle','city','deliveryYard'].includes(room)
+  const mapW=room==='town'?TOWN_W:largeRoom?MARKET_W:room==='warehouse'?300:400
+  const mapH=room==='town'?TOWN_H:largeRoom?MARKET_H:room==='warehouse'?210:280
+  const tomorrow=bossFor(endless?state.day+1:Math.min(30,state.day+1),state.patternSeed,endless)
+  const designable=state.items.filter(x=>x.stock>0&&canDesign(x))
+  const designItem=designable.find(x=>x.id===designId)||designable[0]
+  useEffect(()=>{if(room!=='town'||!night||!state.wedding?.attended||townRegion!==weddingRegion)return;if(state.wedding.argumentDay==null&&(Math.abs(player.x-580)>85||player.y<305||player.y>425))return;const seed=Math.random();setData(s=>visitCouple(s,()=>seed))},[room,night,player.x,player.y,state.wedding,townRegion,weddingRegion])
+  useEffect(()=>{if(state.wedding?.departureDay===state.day&&room==='town'&&townRegion===weddingRegion)announce('택시가 마왕성으로 향합니다.')},[state.wedding?.departureDay,room,townRegion,weddingRegion])
+
+  useEffect(()=>{if(room!=='castle'||modal)return;const hit=[0,1,2].some(i=>{const x=95+i*145,y=155+(i%2)*65,phase=(guardPhase+i)%4;return phase%2===0?Math.abs(player.x-x)<46&&Math.abs(player.y-y)<20:Math.abs(player.x-x)<20&&Math.abs(player.y-y)<46});if(hit){setPlayer({x:240,y:300,dir:'back',frame:0});announce('감시 마법에 닿았다. 입구로 돌아갑니다.')}},[room,modal,player.x,player.y,guardPhase]);
+  const nearby = useMemo(() => {
+    if(room==='crossroads'){if(player.y<=101&&Math.abs(player.x-240)<32)return 'roadBack';if(!endless&&oldTown&&player.y>=178&&player.y<=244&&player.x<=28)return 'bananaCastle';if(!endless&&oldTown&&player.y>=178&&player.y<=244&&player.x>=452)return 'castle';if(state.fridge&&oldTown&&player.y>=296&&Math.abs(player.x-240)<25)return 'city';if(player.y>=155&&player.y<=244){if(Math.abs(player.x-174)<23)return 'signLeft';if(Math.abs(player.x-240)<22)return 'signBroken';if(Math.abs(player.x-306)<23)return 'signRight'}return ''}
+    if(room==='deliveryYard'){if(player.y>=282&&Math.abs(player.x-240)<45)return 'deliveryBack';if(player.y>=135&&player.y<=205&&Math.abs(player.x-240)<65)return 'delivery';return ''}
+    if(room==='city'){if(player.y>280)return 'cityBack';if(player.y<150&&Math.abs(player.x-140)<65)return 'devices';return ''}
+    if(room==='bananaCastle'){if(player.y>280)return 'castleBack';if(player.y<145&&Math.abs(player.x-240)<65)return 'bananaAudience';return ''}
+    if(room==='castle'){if(player.y>280)return 'castleBack';if(player.y<125&&Math.abs(player.x-240)<50)return 'castleAudience';return ''}
+    if(room==='town'){
+      if(atHome&&player.x<=145&&player.y>=315&&player.y<=425)return 'townExit';if(Math.abs(player.x-360)<45&&player.y>=432)return oldTown?'crossroads':'roadLocked';
+      if(player.x>=620&&player.y>=190&&player.y<=285)return 'taxi';
+      if(player.y<=110&&Math.abs(player.x-360)<40)return 'bazaar';
+      if(player.y>=100&&player.y<=165){if(Math.abs(player.x-125)<70)return 'official';if(weddingPending&&townRegion===weddingRegion&&Math.abs(player.x-595)<70)return 'wedding'}
+      return ''
+    }
+    if(room==='official'){if(player.y>=285&&Math.abs(player.x-240)<40)return 'officialExit';if(player.y>=92&&player.y<=145&&stalls.some(d=>Math.abs(player.x-d.x)<48))return 'market';if(player.y>=185&&player.y<=255&&Math.abs(player.x-240)<65)return 'office';return ''}
+    if(room==='secret'){if(player.y>=285&&Math.abs(player.x-240)<40)return 'secretExit';if(!oldWomanAvailable)return '';if(player.x<165&&player.y<170)return state.secretRoute==='open'?'secretPath':'oldWoman';if(!endless&&player.x>300&&player.y<175)return 'altar';return ''}
+    if(room==='bazaar'){
+      if(player.y>=285&&Math.abs(player.x-240)<38)return 'bazaarExit'
+      if(player.x>=415&&player.y>=115&&player.y<=190)return 'elements'
+      if(tunnelReady&&atHome&&player.x<70&&player.y>=255)return 'tunnelReturn'
+      if(player.x>=370&&player.y>=245)return 'tunnelBuilder'
+      if(dealers.some(d=>Math.abs(player.x-d.x)<55&&Math.abs(player.y-d.y)<50))return 'dealer'
+      return ''
+    }
+    if (room === 'warehouse') {
+      if (oldWomanAvailable&&player.x > 250 && player.y > 120 && player.y < 180) return 'secretEntry'
+      if (tunnelReady&&player.x > 265 && player.y < 102) return 'bazaarTunnel'
+      if(player.x>200&&player.x<265&&player.y>160)return 'deliveryEntry'
+      if(state.computer&&player.x>94&&player.x<140&&player.y<100)return 'computer'
+      if(state.phone&&player.x>160&&player.x<205&&player.y>120&&player.y<170)return 'phone'
+      if (player.x < 75 && player.y > 120 && player.y < 180) return 'forge'
+      if (player.y >= 190 && Math.abs(player.x - 150) < 30) return 'exit'
+      if (player.x < 85 && player.y < 95) return 'stock'
+      if (state.fridge&&player.x > 115 && player.x < 185 && player.y < 95) return 'fridge'
+      if (player.x > 215 && player.y < 95) return 'codex'
+      return ''
+    }
+    if(night&&player.y>=252&&Math.abs(player.x-200)<45)return 'town'
+    if (player.x < 40 && player.y >= 108) return 'warehouse'
+    if (player.x >= 326 && player.x <= 378 && player.y <= 92) return 'board'
+    if (player.y >= 103 && waitingVisitors.some(v=>Math.abs(player.x-v.x)<75)) return 'trade'
+    return ''
+  }, [endless,room, player, visitors, dealerCount,state.region,state.secretRoute,oldWomanAvailable,night,weddingPending,state.fridge,tunnelReady,state.computer,state.phone,townRegion,atHome,oldTown,weddingRegion])
+
+  useEffect(()=>{if(screen!=='shop'||!night||modal||rescuing||dawn||state.ended)return;if(room==='crossroads'&&['castle','bananaCastle','city','roadBack'].includes(nearby)||room==='town'&&['crossroads','bazaar'].includes(nearby))open(nearby)},[screen,night,modal,rescuing,dawn,state.ended,room,nearby,townRegion]);
+
+  useEffect(() => {
+    if (storyData) setSaveError(!store(storyData))
+  }, [storyData])
+  useEffect(()=>{if(!endlessData)return;setSaveError(!store(endlessData,true));setRecords(old=>{const next=recordRun(old,endlessData);try{localStorage.setItem(RECORD_KEY,JSON.stringify(next))}catch{}return next})},[endlessData])
+
+  useEffect(() => {
+    if (screen !== 'shop' || !view.current) return
+    const el = view.current
+    const resize = () => {
+      const h = Math.max(180, window.innerHeight - (tutorial?235:165))
+      setScale(Math.min(el.clientWidth / mapW, h / mapH))
+    }
+    const ro = new ResizeObserver(resize)
+    ro.observe(el)
+    window.addEventListener('resize', resize)
+    resize()
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', resize)
+    }
+  }, [screen,room,tutorial])
+
+  function leaveGame(){setModal('');setScreen('menu');setPractice(null);setMode('story');setBattle(null);setLootOffer(null);setLootQueue([]);setDawn(null);setToast(null);updateVisitors([]);setActiveId(null);keys.current.clear()}
+  function start(reset,training=false,targetMode='story') {
+    if(!training&&!unlockedModes)return;
+    const selected=targetMode==='endless'?endlessData:storyData;
+    if(!training&&!reset&&!selected)return;
+    if(reset&&!training&&selected&&!selected.ended&&!window.confirm('기존 '+(targetMode==='endless'?'무한':'스토리')+' 모드 저장을 새 게임으로 덮어쓸까요?'))return;
+    setMode(targetMode);setPractice(null);
+    if(training){setPractice({...fresh(),gold:1000000000,playerName:'견습 상인',shopName:'연습 상점',patternSeed:0,eye:true,tutorial:true,items:catalog.map(x=>({...x,stock:x.id===3?5:x.stock}))});setNote('튜토리얼 · 자금 무한 · 본편 저장과 분리됩니다.');updateVisitors([]);setActiveId(null);setCool(1200)}
+    if (!training && !reset && selected.ended && !selected.rescueEvent) { setScreen('shop'); setModal('ending'); return }
+    if (reset&&!training) {
+      (targetMode==='endless'?setEndlessData:setStoryData)({...fresh(),endless:targetMode==='endless',appearance:custom,playerName:cleanName(playerName,'상점주인'),shopName:cleanName(shopName,'LAST SHOP')})
+      setNote('새로운 영업을 시작합니다.')
+      updateVisitors([]);setActiveId(null)
+      setCool(2500)
+    }
+    setVisitRegion(null);setRoom('shop')
+    setModal('')
+    setBattle(null)
+    setLootOffer(null)
+    setLootQueue([])
+    setPendingTeam([])
+    tradeLock.current=false; resultLock.current=false; dayLock.current=false; lootLock.current=false;
+    if(!training&&!reset&&selected.pendingOffers?.length){const [first,...rest]=selected.pendingOffers;setLootOffer(first);setLootQueue(rest);setLootPrice(selected.lootDraft?.price??initialLoot(first));setLootPatience(selected.lootDraft?.patience??100);setLootQty(Math.min(first.quantity,Math.max(1,selected.lootDraft?.qty??1)));setModal('loot')}
+    setPlayer({ x: 200, y: 118, dir: 'front', flip: false, frame: 0 })
+    setScreen('shop')
+  }
+
+  function open(which,visitorId=null) {
+    if(rescuing||dawn)return
+    if(endless&&['castle','bananaCastle','castleAudience','bananaAudience','altar'].includes(which)){announce('무한 모드에서는 엔딩 루트를 이용할 수 없습니다.');return}
+    if(tutorial){if(['crossroads','taxi','roadLocked','office','secretEntry','tunnelBuilder','bazaar','bazaarTunnel','castle','bananaCastle','city'].includes(which)){announce('튜토리얼에서는 기본 상점 운영을 연습합니다.');return}if(['board','stock','town'].includes(which))setData(s=>({...s,...(which==='board'?{tutorialBoard:true}:which==='stock'?{tutorialStock:true}:night?{tutorialTown:true}:{})}))}
+    if(['oldWoman','secretPath'].includes(which)&&!canMeetOldWoman(state))return
+    setTab('전체');
+    const roads={crossroads:['crossroads',240,125],roadBack:['town',360,405],castle:['castle',240,300],bananaCastle:['bananaCastle',240,300],city:['city',240,300],cityBack:['crossroads',240,270],castleBack:['crossroads',room==='bananaCastle'?55:425,211]};
+    if(roads[which]){if(!night||!oldTown||which==='city'&&!state.fridge)return;const [r,x,y]=roads[which];if(which==='city')setData(s=>({...s,cityVisited:true}));setRoom(r);setPlayer({x,y,dir:'back',frame:0});keys.current.clear();return}
+    if(['signLeft','signBroken','signRight','taxi'].includes(which)){setModal(which);return}
+    if(which==='roadLocked'){announce('이 길은 초보 시장의 갈림길과 이어져 있지 않다. 택시를 이용하자.');return}
+    if(['castleAudience','bananaAudience'].includes(which)&&!oldTown)return;
+    if(which==='bananaAudience'){setData(s=>finishEnding(s,s.bananaSold?'bananaFree':'bananaLost'));return}
+    if(which==='deliveryEntry'||which==='deliveryBack'){if(state.ended)return;const enter=which==='deliveryEntry';setRoom(enter?'deliveryYard':'warehouse');setPlayer({x:enter?240:232,y:enter?294:150,dir:'back',flip:false,frame:0});keys.current.clear();return}
+    if(which==='computer'){setCart({});setCoupon(false)}
+    if(which==='phone'&&!night){announce('전화 주문은 밤에만 가능합니다.');return}
+    if(which==='tunnelBuilder'){setModal('tunnel');return}
+    if(['town','townExit','bazaar','bazaarExit','secretEntry','secretExit','official','officialExit','bazaarTunnel','tunnelReturn'].includes(which)){
+      if(['town','bazaar','official','bazaarExit'].includes(which)&&!night){announce('마을은 밤에만 방문할 수 있습니다.');return}
+      if(which==='secretEntry'&&!oldWomanAvailable)return
+      if(which==='town')setVisitRegion(null);if(which==='townExit'&&!atHome)return;if(which==='tunnelReturn'&&!atHome)return;if(which==='bazaarTunnel')setVisitRegion(null);
+      if(['bazaarTunnel','tunnelReturn'].includes(which)&&!tunnelReady)return
+      const dest={town:['town',92,378],townExit:['shop',200,258],bazaar:['bazaar',240,298],bazaarExit:['town',360,132],official:['official',240,298],officialExit:['town',125,170],secretEntry:['secret',240,298],secretExit:['warehouse',260,150],bazaarTunnel:['bazaar',64,258],tunnelReturn:['warehouse',270,100]}[which]
+      setRoom(dest[0]);setPlayer({x:dest[1],y:dest[2],dir:'back',frame:0});keys.current.clear();if(which==='secretEntry')announce('음산한 기운이 느껴진다.');if(which==='bazaarTunnel')announce('창고 아래의 비밀 통로로 골목 시장에 도착했다.');return
+    }
+    if(which==='altar'&&!canUseAltar(state)){if(oldWomanAvailable&&state.secretRoute==='open'){setData(s=>({...s,demonRecipeKnown:true}));setModal('altar')}else announce('제단은 아직 반응하지 않는다.');return}
+    if(which==='wedding'&&(!weddingPending||townRegion!==weddingRegion))return
+    if (which === 'warehouse') {
+      setRoom('warehouse')
+      setPlayer({ x: 150, y: 194, dir: 'back', flip: false, frame: 0 })
+      keys.current.clear()
+      return
+    }
+    if (which === 'exit') {
+      setRoom('shop')
+      setPlayer({ x: 33, y: 118, dir: 'side', flip: false, frame: 0 })
+      keys.current.clear()
+      return
+    }
+    if (!which) return
+    if(which==='dealer')setDealerIndex(dealers.reduce((a,b)=>(Math.abs(a.x-player.x)+Math.abs(a.y-player.y))<(Math.abs(b.x-player.x)+Math.abs(b.y-player.y))?a:b).i)
+    if(which==='market')setOfficialIndex(stalls.indexOf(stalls.reduce((a,b)=>Math.abs(a.x-player.x)<Math.abs(b.x-player.x)?a:b)))
+    if(which==='forge'){const weapon=designable[0];if(weapon)setDesignId(weapon.id)}
+    if (which === 'trade') {
+      const target=visitorsRef.current.filter(v=>v.phase==='wait').sort((a,b)=>Math.abs(a.x-player.x)-Math.abs(b.x-player.x)).find(v=>!visitorId||v.uid===visitorId)
+      if(!target)return
+      setActiveId(target.uid);setBuyOld(false);tradeLock.current=false;
+      const first = available.find(x=>likes(target,x)&&target.preference===x.icon) || available.find(x=>likes(target,x)) || available[0]
+      if (first) {
+        setItemId(first.id)
+        setPrice(initialSale(first))
+      }else{setItemId(null);setPrice(0)}
+    }
+    if(which==='oldWoman')setData(s=>canMeetOldWoman(s)?({...s,oldTalkDay:s.oldTalkDay??s.day}):s);
+    setModal(which)
+  }
+
+  useEffect(() => {
+    function down(e) {
+      if (screen !== 'shop'||rescuing||dawn) return
+      const k = e.key.toLowerCase()
+      if (k === 'escape') {
+        if (modal && modal !== 'battle' && modal !== 'ending' && modal !== 'loot') setModal(['archive','records'].includes(modal)&&screen==='shop'&&state.ended?'ending':'')
+        return
+      }
+      if (modal) return
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'e'].includes(k)) e.preventDefault()
+      keys.current.add(k)
+      if (k === 'e' && !e.repeat && nearby) open(nearby)
+    }
+    function up(e) {
+      keys.current.delete(e.key.toLowerCase())
+    }
+    function clear() {
+      keys.current.clear()
+    }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', clear)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', clear)
+    }
+  }, [screen, modal, nearby, available,rescuing,dawn])
+
+  useEffect(() => {
+    if (screen !== 'shop' || modal || rescuing || dawn) {
+      keys.current.clear()
+      return
+    }
+    const id = setInterval(() => {
+      const k = keys.current
+      let dx = +(k.has('d') || k.has('arrowright')) - +(k.has('a') || k.has('arrowleft'))
+      let dy = +(k.has('s') || k.has('arrowdown')) - +(k.has('w') || k.has('arrowup'))
+      if (!dx && !dy) {
+        setPlayer((p) => (p.frame ? { ...p, frame: 0 } : p))
+        return
+      }
+      setPlayer((p) => {const pace=room==='crossroads'?2.4:2.4*(1+state.speed*.2);const x=clamp(p.x+dx*pace,16,mapW-16),y=clamp(p.y+dy*pace,largeRoom?95:room==='warehouse'?70:78,largeRoom?mapH-12:room==='warehouse'?197:night?268:128);const blocked=(room==='town'&&(((x-360)/78)**2+((y-245)/60)**2<1||x<30||x>690||(y>430&&Math.abs(x-360)>48)))||(room==='crossroads'&&!(y>=178&&y<=244||Math.abs(x-240)<36&&(y<=211||state.fridge&&oldTown)));return ({
+        x: blocked?p.x:x,
+        y: blocked?p.y:y,
+        dir: dy < 0 ? 'back' : dy > 0 ? 'front' : 'side',
+        flip: !dy && dx < 0,
+        frame: Math.floor(Date.now() / 160) % 2,
+      })})
+    }, 32)
+    return () => clearInterval(id)
+  }, [screen, modal, room, state.speed,rescuing,night,dawn,state.fridge,oldTown])
+
+  useEffect(() => {
+    // Shop time continues during negotiations, including other customers' timers.
+    if(screen!=='shop'||rescuing||dawn||(modal&&modal!=='trade')||lootOffer||battle||state.ended||state.dayResult)return
+    let last=Date.now()
+    const timer=setInterval(()=>{
+      const now=Date.now(),dt=Math.min(1000,Math.max(0,now-last));last=now
+      const {next,expired}=stepVisitors(tutorial?visitorsRef.current.map(h=>h.phase==='wait'?{...h,left:h.max}:h):visitorsRef.current,dt)
+      let list=next
+      if(expired.length){
+        setData(s=>({...s,rating:clamp(s.rating-.3*expired.length,0,5),party:expired.reduce((p,h)=>addParty(p,h,memberFor(h),boss.party),s.party)}))
+        const selected=expired.find(h=>h.uid===activeId)
+        if(selected){tradeLock.current=true;setModal('');setActiveId(null);setBuyOld(false);announce(selected.name+' · '+timeoutLine(selected))}
+        setNote((selected||expired[0]).name+' · '+timeoutLine(selected||expired[0]))
+      }
+      coolRef.current-=dt
+      if(coolRef.current<=0&&state.party.length<boss.party&&!expired.length){
+        const free=VISITOR_SLOTS.filter(x=>!list.some(v=>v.x===x))
+        if(free.length){
+          const count=tutorial?(list.length?0:1):Math.min(free.length, list.length===0&&Math.random()<.55?2:1)
+          const preferred=[...free].sort((a,b)=>Math.abs(a-200)-Math.abs(b-200))
+          const arrivals=preferred.slice(0,count).map(x=>{const h=makeVisitor(state.rating,boss.g+(state.region||0),state.region||0,state.day,x,boss.element);return tutorial?{...h,i:0,name:'레온',job:'기사',personality:'일반적',poor:false,banana:false,oldItem:null,preference:'icon-sword',preferenceElement:'',gold:600,max:90000,left:90000}:h})
+          list=[...list,...arrivals]
+          setData(s=>countArrivals(s,arrivals))
+        }
+        coolRef.current=2500+Math.random()*5000
+      }
+      if(list.length||visitorsRef.current.length)updateVisitors(list)
+    },100)
+    return ()=>clearInterval(timer)
+  },[screen,modal,activeId,state.rating,state.party.length,state.region,state.day,boss.party,boss.g,boss.element,lootOffer,battle,state.ended,state.dayResult,rescuing,dawn])
+
+  function finishTrade(buy, forcedFailure = false) {
+    const hero=visitorsRef.current.find(v=>v.uid===activeId)
+    if (!hero || hero.phase!=='wait' || hero.left<=0 || tradeLock.current) return
+    if (buy && (!chosen || !Number.isSafeInteger(price) || price <= 0)) return
+
+    const old=buyOld&&!hero.poor?hero.oldItem:null
+    const oldCost=old?usedBuyPrice(old):0
+    if(buy&&old&&state.gold+price<oldCost){setNote('중고품 매입 비용이 부족합니다.');return}
+    tradeLock.current=true
+    let message = forcedFailure ? '흥정 실패! 용사가 다른 상점으로 떠났습니다. 평판 -2%p' : '용사가 상점을 떠났습니다.'
+    let leaveLine = forcedFailure&&hero.left<=hero.max*.04?timeoutLine(hero):lineFor(hero, chosen, false)
+    let equipped = false
+    let atk = 27
+    let def = 3
+    let potion = false
+    let ratingDelta = forcedFailure ? -.1 : 0
+
+    if (buy && chosen) {
+      if (!likes(hero,chosen)) {
+        leaveLine = '이건 내가 찾던 물건이 아니야.'
+        message='선호하는 물건이 아니어서 구매하지 않았습니다.'
+      } else if (!hero.poor && price > saleLimit(hero, chosen, state.rating, state.haggle)) {
+        ratingDelta = -0.1
+        leaveLine = lineFor(hero, chosen, false)
+        message = '가격이 너무 높아 다른 상점으로 떠났습니다. 평판 -2%p'
+      } else {
+        equipped = true
+        if (isBanana(hero)) ratingDelta = bananaRatingBonus(chosen)
+        else if (price <= chosen.price) ratingDelta = 0.15
+        else ratingDelta = 0.1
+        atk = chosen.atk ?? (chosen.id === 1 ? 42 : chosen.id === 3 ? 34 : 27)
+        def = chosen.def ?? ([2, 4].includes(chosen.id) ? 9 : 3)
+        potion = chosen.id === 5 || chosen.icon === "icon-potion-red"
+        leaveLine = lineFor(hero, chosen, true)
+        message = hero.poor?`${chosen.name} 무료 증정 완료 · "${leaveLine}"`: `${chosen.name} 판매 성공! +${price} G · "${leaveLine}"${isBanana(hero)?' · 평판 +'+Math.round(bananaRatingBonus(chosen)*20)+'%p':''}`
+      }
+    }
+
+    if(equipped&&old)message+=` · ${old.name} 매입 -${oldCost} G`
+    setData((s) => s.ended||(equipped&&(!s.items.some(x=>x.id===chosen.id&&x.stock>0)||s.gold+(hero.poor?0:price)<oldCost||old&&s.usedItems?.some(x=>x.uid===old.uid)))?s:({
+      ...s,
+      rating: clamp(s.rating + ratingDelta, 0, 5),
+      bananaSold:!!s.bananaSold||!!(equipped&&isBanana(hero)&&chosen?.icon==='icon-banana'),
+      ...(equipped?{gold:s.gold+(hero.poor?0:price)-oldCost,usedItems:old?[...(s.usedItems||[]),old]:s.usedItems,...giftProtection(s,hero,chosen),soldCount:s.soldCount+Number(!hero.poor),items:s.items.map(x=>x.id===chosen.id?{...x,stock:Math.max(0,x.stock-1)}:x)}:{}),
+      party: tutorial&&!equipped?s.party:addParty(s.party,hero,memberFor(hero,{atk,def,potion,equipped,utility:equipped&&chosen?.icon==='icon-ticket',element:equipped?chosen.element||(chosen.id===1?"ice":""):"",gear:equipped?chosen.icon:"",gearId:equipped?chosen.id:null}),boss.party),
+    }))
+    setNote(message)
+    updateVisitors(visitorsRef.current.map(h=>h.uid===hero.uid?{...h,phase:'leave',carried:equipped?chosen:null,line:leaveLine}:h));setActiveId(null);setBuyOld(false)
+    setModal('')
+  }
+
+  function raisePrice() {
+    const hero=visitorsRef.current.find(v=>v.uid===activeId)
+    if (!hero || hero.phase!=='wait' || !chosen || !likes(hero,chosen) || hero.poor) return
+    const next = price + stepFor(chosen.price,state.haggle)
+    const waiting = {...hero,left:Math.max(0,hero.left-hero.max*(isBanana(hero)?.02:likes(hero,chosen)?.04:.08))}
+    if (!waiting.left || next > saleLimit(waiting,chosen,state.rating,state.haggle)) { finishTrade(false,true); return }
+    updateVisitors(visitorsRef.current.map(h=>h.uid===hero.uid?waiting:h)); setPrice(next)
+  }
+  function lowerLoot() {
+    if (!lootOffer||lootLock.current) return
+    const next = Math.max(1,lootPrice-stepFor(lootOffer.market,state.haggle))
+    const patience = Math.max(0,lootPatience-8)
+    if (!patience || next < lootLimit(lootOffer,patience,state.haggle)) {
+      lootLock.current=true; setData(s=>resolveOffer(s,lootOffer,0,0,-.1))
+      setNote('전리품 흥정 실패! 용사가 떠났습니다.'); advanceLootFlow(); return
+    }
+    setLootPatience(patience); setLootPrice(next)
+  }
+  function orderItem(x) {
+    if (state.gold < x.cost) return
+    setData((s) => s.ended||s.gold<x.cost||(!s.endless&&s.day>=30)?s:({ ...s, gold: s.gold - x.cost, tutorialBought:tutorial||s.tutorialBought, orders: [...s.orders, { id: x.id, day: s.day + 1 }] }))
+    setNote(`${x.name} 주문 완료 · 다음 날 도착`)
+  }
+
+  function beginBattle() {
+    if (tutorial&&!trainingReady)return
+    if (visitorsRef.current.length || state.party.length<boss.party || battle || lootOffer || state.dayResult || state.ended) return
+    resultLock.current=false
+    setRoom('shop')
+    setPlayer({ x: 200, y: 118, dir: 'front', flip: false, frame: 0 })
+    setBattle({ boss, enemies: enemiesFor(boss), events: [], hp: boss.hp, team: state.party.map(x=>endless?endlessMember(x,state.day):({...x})), turn: 0, log: [boss.name+' 공략 시작 · '+boss.elementLabel], done: '' })
+    setModal('battle')
+  }
+
+
+
+  useEffect(() => {
+    if (modal !== 'battle' || !battle || battle.done) return
+    const id = setTimeout(() => {const next=action(battle,tutorial?()=>.1:Math.random);setBattle(b=>b===battle?next:b)}, 680)
+    return () => clearTimeout(id)
+  }, [modal, battle])
+
+  useLayoutEffect(()=>{const e=battle?.events?.[0];if(modal!=='battle'||!e)return;const src=document.querySelector(`[data-fighter="${e.side}-${e.from}"] .combat-body`),dst=document.querySelector(`[data-fighter="${e.side==='hero'?'enemy':'hero'}-${e.to}"] .combat-body`);if(!src||!dst)return;const a=src.getBoundingClientRect(),d=dst.getBoundingClientRect();src.style.setProperty('--travel-x',`${d.left-a.left+(e.side==='hero'?-35:35)}px`);src.style.setProperty('--travel-y',`${d.top-a.top}px`);},[modal,battle]);
+  function recordResult(won){const roll=Math.random();setData(s=>recordRaid(s,boss,won,[],()=>roll));setBattle(null);setModal('');setNote("공략 종료. 창고와 시장을 이용한 뒤 다음 날로 넘어가세요.")}
+  function finalizeDay(won) {
+    if(tutorial){if(!trainingFinish||state.pendingOffers?.length)return;setData(s=>finishEnding(nextDayState(s,ageLoot,()=>.99),'tutorial'));setRoom('shop');setModal('ending');setBattle(null);return}
+    if(rescuing||dawn||weddingPending||dayLock.current||!state.dayResult||state.pendingOffers?.length||state.ended)return; dayLock.current=true;
+    if(endless||state.day<30)setDawn(state.day+1);setVisitRegion(null);setRoom('shop');setPlayer({x:200,y:118,dir:'front',frame:0});keys.current.clear();
+    const seed=Math.floor(Math.random()*4294967296)
+    setData(s=>{let n=seed;const rng=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296};return nextDayState(s,ageLoot,rng)})
+    if(canMeetOldWoman(state)&&['new','hungry'].includes(state.secretRoute)&&state.oldTalkDay!=null&&state.day+1-state.oldTalkDay>=3&&!(state.pizzaGiven>0))announce('노파가 시장을 떠났습니다. 관리 위반 벌금 -200 G');
+    setPendingTeam([])
+    setLastBattleWon(won)
+    setBattle(null)
+    setModal('')
+    setCool(4500 + Math.random() * 10500)
+    setNote(won ? '자리세 납부 · 다음 날 영업 시작' : '공략 실패... 자리세 정산 후 다음 날로 넘어갔어.')
+  }
+
+  useEffect(()=>{dayLock.current=false},[state.day])
+  useEffect(()=>{if(screen==='shop' && data?.ended&&!rescuing){setModal('ending');updateVisitors([]);setActiveId(null);keys.current.clear()}},[screen,data?.ended,rescuing])
+
+  function beginSuccession(){
+    if(endless||!canUseAltar(state)||!state.demonEquipped||(state.altarSlots||[]).length!==ALTAR_SLOTS||state.ended)return;
+    if(visitorsRef.current.length||state.pendingOffers?.length||battle)return; resultLock.current=false;
+    const generation=state.challengeGeneration||boss.g; const target=bossFor(generation*7,state.patternSeed);
+    setBattle({boss:target,enemies:enemiesFor(target),events:[],hp:target.hp,team:[{name:'상점주인 · 마왕의 힘',i:0,merchant:true,hp:120,max:120,atk:target.hp+target.def,def:target.atk*3,equipped:true,element:'fire',gear:'icon-sword'}],turn:0,log:['마왕의 힘을 얻었다. 왕좌 계승전 시작!'],done:'',succession:true});setModal('battle');
+  }
+  function challengeCastle(){if(endless||state.ended||!night||!oldTown||battle||!state.equipment?.weapon)return;resultLock.current=false;const target=bossFor(boss.g*7,state.patternSeed);setBattle({boss:target,enemies:enemiesFor(target),events:[],hp:target.hp,team:[merchantMember(state)],turn:0,log:['상점주인의 결투가 시작되었다.'],done:'',castleChallenge:true});setModal('battle')}
+  function settleBattle() {
+    if (!battle?.done||resultLock.current) return
+    resultLock.current=true
+    if(battle.castleChallenge){if(battle.done==='win'){setData(s=>finishEnding(s,'castle'));setModal('ending')}else{setModal('');setRoom('crossroads');setPlayer({x:425,y:230,dir:'front',frame:0});announce('결투에서 패배했다. 갈림길로 돌아왔다.')}setBattle(null);return}
+    if(battle.succession){if(battle.done==='win'){const generation=battle.boss.g+1;setData(s=>({...s,demonGeneration:generation,demonEnding:true,ended:true}));setBattle(null);setModal('ending');announce('제'+generation+'대 마왕 탄생');}else{setBattle(null);setModal('altar');}return;}
+    if (battle.done === 'win') {
+      lootLock.current=false
+      const queue = makeLootOffers(battle.team.filter((x) => x.hp > 0), state.day, state.secretRoute==='open')
+      const roll=Math.random();setData(s=>recordRaid(s,boss,true,queue,()=>roll))
+      setPendingTeam(battle.team)
+      if(!queue.length){setBattle(null);setModal('');return}
+      setLootQueue(queue.slice(1))
+      setLootOffer(queue[0])
+      setLootPrice(initialLoot(queue[0])); setLootPatience(100); setLootQty(1)
+      setModal('loot')
+      setBattle(null)
+      return
+    }
+    if(tutorial){setData(s=>({...s,party:[],items:s.items.map(x=>x.id===3?{...x,stock:Math.max(1,x.stock)}:x)}));setBattle(null);setModal('');setCool(1000);announce('다시 손님에게 검을 판매해 공략을 연습하세요.');return}
+    recordResult(false)
+  }
+
+  function confirmLootBuy() {
+    if (!lootOffer || lootLock.current) return
+    if (!Number.isSafeInteger(lootPrice) || lootPrice <= 0 || state.gold < lootPrice * lootQty || lootQty < 1 || lootQty > lootOffer.quantity || !Number.isSafeInteger(lootQty)) {
+      setNote('골드가 부족해서 매입할 수 없어.')
+      return
+    }
+    const unhappy = lootPrice < lootLimit(lootOffer,lootPatience,state.haggle)
+    if (unhappy) { lootLock.current=true;setData(s=>resolveOffer(s,lootOffer));setNote("매입 가격이 너무 낮습니다. 용사가 다른 상점으로 떠났습니다."); advanceLootFlow(); return }
+    lootLock.current=true
+    setData(s=>resolveOffer(s,lootOffer,lootQty,lootPrice,.05))
+    setNote(`${lootOffer.owner}에게서 ${lootOffer.name} ${lootQty}개 매입 완료 (${lootPrice * lootQty} G)`)
+    advanceLootFlow()
+  }
+
+  function forge(x,y){setData(s=>forgeItem(s,x.id,y.id));setDesignId(y.id);setNote(y.name+' 제작 · 디자인 계승')}
+  function sellLoot(index,quantity,official=false) {
+    const batch=state.lootItems[index];setData(s=>sellBatch(s,batch,quantity,official,dealerIndex))
+  }
+
+  function declineLootBuy() {
+    if(!lootOffer||lootLock.current)return;lootLock.current=true;
+    setData(s=>resolveOffer(s,lootOffer));
+    setNote(`${lootOffer.owner}의 전리품 매입을 거절했어.`)
+    advanceLootFlow()
+  }
+
+  function advanceLootFlow() {
+    if (lootQueue.length) {
+      const next = lootQueue[0]
+      setLootQueue((q) => q.slice(1))
+      setLootOffer(next)
+      setLootPrice(initialLoot(next)); setLootPatience(100); setLootQty(1)
+    } else {
+      setLootOffer(null)
+      setModal('');setBattle(null);setNote("공략 종료. 창고와 시장을 이용한 뒤 다음 날로 넘어가세요.")
+    }
+  }
+
+  useEffect(()=>{lootLock.current=false},[lootOffer])
+  useEffect(()=>{if(modal==='loot'&&lootOffer)setData(s=>s.pendingOffers?.[0]===lootOffer?{...s,lootDraft:{price:lootPrice,patience:lootPatience,qty:lootQty}}:s)},[modal,lootOffer,lootPrice,lootPatience,lootQty])
+  return (
+    <main>
+      {screen === 'menu' ? (
+        <section className="menu frame">
+          <small>THE LAST MERCHANT</small>
+          <h1>LAST SHOP</h1>
+          <h2>마왕성 앞 마지막 상점</h2>
+          <button onClick={()=>start(true,true)}>튜토리얼 모드{unlockedModes?' · 완료':''}</button>
+          <button disabled={!unlockedModes} onClick={()=>{setNewMode('story');setModal('custom')}}>스토리 모드 시작{unlockedModes?'':' · 잠김'}</button>
+          <button disabled={!unlockedModes} onClick={()=>{setNewMode('endless');setModal('custom')}}>무한 모드 시작{unlockedModes?'':' · 잠김'}</button>
+          {!unlockedModes&&<small>튜토리얼 성공 후 두 모드가 해금됩니다.</small>}
+          <button disabled={!canContinue} onClick={()=>start(false)}>스토리 이어하기</button>
+          <button disabled={!unlockedModes||!endlessData||endlessData.ended} onClick={()=>start(false,false,'endless')}>무한 모드 이어하기</button>
+          <button onClick={()=>setModal('records')}>무한 모드 최고 기록</button>
+          <button onClick={()=>{setHint(null);setModal('archive')}}>엔딩 아카이브 · {ENDINGS.filter(e=>archive[e[0]]).length}/{ENDINGS.length}</button><small>v0.40</small>
+        </section>
+      ) : (
+        <>
+          <header className="hud">
+            <b className="frame">{endless?"무한 모드 · ":""}DAY {state.day} · {regions[state.region||0].name} · {state.shopName}</b><button disabled={rescuing||!!dawn||weddingPending||hasVisitors||!!modal||state.ended||!!state.pendingOffers?.length||(!state.dayResult&&state.party.length<boss.party)||(tutorial&&(state.dayResult?!trainingFinish:!trainingReady))} onClick={()=>state.dayResult?finalizeDay(state.dayResult==='win'):beginBattle()}>{state.dayResult?"다음 날로":"영업 종료 · 공략 시작"}</button>
+            <b className="frame">{night?"☾ 야간":"☀ 영업 중"}</b>{weddingPending&&<b className="frame">결혼식 초대 · 마을로 이동</b>}<b className="frame gold">{goldLabel} G</b>
+            <b className="frame">자리세 {state.rent} G</b>
+            <div className="rating-ring" style={{ '--rating': `${ratingPercent}%` }}>
+              <div>
+                <strong>{ratingPercent}%</strong>
+                <small>{rank}</small>
+              </div>
+            </div>
+            <button disabled={rescuing} onClick={() => setModal('skill')}>스킬{skillPoints > 0 ? ` · ${skillPoints}P` : ''}</button>
+            <button disabled={rescuing||!!modal} onClick={()=>setModal('inventory')}>인벤토리</button><button disabled={rescuing} onClick={() => setModal('help')}>?</button>
+            <button disabled={rescuing||(!tutorial&&hasVisitors)} onClick={leaveGame}>메뉴</button>
+          </header>
+
+          {tutorial&&!state.ended&&<section className="tutorial-guide frame" role="status"><b>튜토리얼 {trainingSteps.filter(x=>x[2]).length}/{trainingSteps.length} · 자금 ∞</b><span>{trainingCurrent>=0?trainingSteps[trainingCurrent][1]:'연습 완료!'}</span><small>{trainingSteps.map(([name,,done])=>(done?'✓ ':'○ ')+name).join('  ·  ')}</small></section>}
+          <div ref={view} className="viewport" style={{ height: mapH * scale }}>
+            <div data-region={['town','official','bazaar','crossroads','castle','bananaCastle','city'].includes(room)?townRegion:state.region||0} data-night={night?"yes":"no"} className={`world ${room === 'warehouse' ? 'warehouse-world' : room==='bazaar'?'bazaar-world':room==='town'?'town-world':room==='official'?'official-world':room==='secret'?'secret-world':room==='deliveryYard'?'delivery-yard-world':['crossroads','castle','bananaCastle','city'].includes(room)?'adventure-world '+room+'-world':'shop-world'}`} style={{ transform: `scale(${scale})` }}>
+              {room === 'shop' ? (
+                <>
+                  <Shelf designs={state.designs} items={state.items.filter(x=>regionAllows(x,state.region||0)&&unlockedItem(x,state.day,state.region||0))} type="equipment" title="장비" />
+                  <Shelf designs={state.designs} items={state.items.filter(x=>regionAllows(x,state.region||0)&&unlockedItem(x,state.day,state.region||0))} type="potion" title="물약" />
+                  <div className="board frame"><img src={art(enemiesFor(boss)[0].sprite)} alt="공략 대상" /><small>{boss.name}</small></div>
+                  <div className="counter"><span className="plaque counter-name">거래 카운터</span></div>
+                  <div className="shop-door"><img src={art('side-door')} alt="창고 출입문"/><span className="plaque door-name">창고</span></div>
+                  <div className="entrance frame"><small>{night?"마을로 나가기 · E":"입구"}</small></div>{night&&<div className="night-walk-guide">↓ 카운터를 지나 입구로 이동</div>}
+                  <PlayerSprite player={player} state={state}/>
+                  {rescuing&&<div className="visitor rescue-visitor" style={{left:200,top:rescueElapsed<1500?272-94*Math.min(1,rescueElapsed/1500):rescueElapsed<3700?178:178+102*Math.min(1,(rescueElapsed-3700)/1500)}}>
+                    <img className="sprite" src={art(`poor-${rescueElapsed<1500?'back':'front'}-${rescueElapsed>=1500&&rescueElapsed<3700?0:Math.floor(rescueElapsed/160)%2}`)} alt="은혜를 갚으러 온 손님"/>
+                    {rescueElapsed>=1500&&rescueElapsed<3700&&<div className="bubble frame rescue-speech"><strong>거지</strong><span>이 돈으로 자리세를 내세요.</span><span>{rescueEvent.amount} G 대신 납부</span></div>}
+                  </div>}
+                  {visitors.map(hero=>{const patiencePercent=patiencePct(hero),mood=patiencePercent>60?0:patiencePercent>30?1:2;return (
+                    <div key={hero.uid} className="visitor multi-visitor" style={{ left: hero.x, top: hero.y }}>
+                      <img className="sprite" src={hero.phase === 'wait' ? (hero.poor?heroSprite(hero):art(`hero-${hero.i}-${mood}-0`)) : heroSprite(hero, hero.phase === 'enter' ? 'back' : 'front', Math.floor(hero.y/8)%2)} alt="용사" />
+                      {hero.phase==='leave'&&hero.carried&&<span className="carried-item"><Icon item={hero.carried} designs={state.designs}/></span>}
+                      {hero.phase === 'wait' && (
+                        <div className="bubble frame">
+                          <strong>{hero.name} · {hero.personality}</strong>{!hero.poor&&<span>직업: {hero.job||JOBS[hero.i]}</span>}
+                          <span>선호: {preferenceText(hero)}</span><span>{state.eye ? `${hero.poor&&hero.richRoll<Math.min(.65,.1+Math.max(0,(chosen?.price||120)-120)*.0005)?hero.richGold:hero.gold} G` : '??? G'}</span>
+                          <div className="segments">
+                            {Array.from({ length: 10 }).map((_, i) => <i key={i} style={{ background: patiencePercent > i * 10 ? (patiencePercent > 40 ? '#89c96d' : patiencePercent > 20 ? '#ddb45b' : '#d95a5a') : '#332421' }} />)}
+                          </div>
+                        </div>
+                      )}
+                      {hero.phase === 'leave' && hero.line && (<div className="bubble frame leave-line"><strong>{hero.name}</strong><span>{hero.line}</span></div>)}
+                    </div>
+                  )})}
+                </>
+              ) : room==='deliveryYard' ? (<>
+                <div className='delivery-yard-wall'/><div className='town-title plaque'>창고 뒤 배송 마당</div>
+                <div className='delivery-yard-fence left'/><div className='delivery-yard-fence right'/>
+                <div className='delivery-yard-path'/><div className='delivery-yard-lamp left'/><div className='delivery-yard-lamp right'/>
+                <div className='delivery-platform frame'><b>배송 수령대</b>{readyParcels(state).length>0?<div className='parcel-crates'>{Array.from({length:Math.min(4,readyParcels(state).reduce((n,o)=>n+o.qty,0))},(_,i)=><img key={i} src={art('crates')} alt='배송 상자'/>)}</div>:<div className='parcel-empty'>아직 도착한 상자가 없다.</div>}<small>{readyParcels(state).reduce((n,o)=>n+o.qty,0)}개 도착 · E</small></div>
+                <div className='delivery-yard-info plaque'>컴퓨터 주문 배송 · {night?'야간':'주간'}</div><div className='adventure-exit plaque'>창고로 돌아가기 · E</div><PlayerSprite player={player} state={state}/>
+              </>) : room==='town' ? (<>
+                <ForestBorder town/><div className="town-title plaque">밤의 마을 · {regions[townRegion].name}</div>{state.fridge&&oldTown&&<div className="town-tracks" aria-label="타이어 자국"/>}
+                {[{x:125,name:'공식 상회',sub:'상품 구매 · 정가 매각 · 이전'},{x:595,name:'결혼식장',sub:weddingPending&&townRegion===weddingRegion?'초대받은 결혼식':'오늘은 조용하다'}].map(v=><div className="town-building" key={v.name} style={{left:v.x}}><div className="town-roof"/><b>{v.name}</b><span>{v.sub}</span><div className="town-door"/></div>)}
+                <div className='alley-entrance'><div className='alley-paving'/><div className='alley-side left'/><div className='alley-side right'/><span className='plaque'>밀매상 골목 ↑</span></div><div className='player-shop town-building' style={{left:92,top:308,width:132,height:92}}><div className='town-roof'/><b>{atHome?(state.shopName.endsWith('상점')?state.shopName:state.shopName+' 상점'):'이전 상점터'}</b><span>{atHome?state.playerName+'의 상점':'이사하여 비어 있다'}</span><div className='town-door'/></div><div className='taxi-stop frame'><img src={art('taxi')} alt='마을 이동 택시'/><b>택시 · E</b><small>지역 이동</small></div>
+                <div className="town-fountain"><div className="fountain-water"/><div className="fountain-column"/><i/><i/><i/></div>{[[35,175],[230,155],[490,155],[675,175],[125,350],[360,370],[675,350]].map(([x,y])=><div className="town-lamp" key={x+'-'+y} style={{left:x,top:y}}><i/></div>)}
+                {state.wedding?.attended&&townRegion===weddingRegion?<div className="couple-house"><b>용사와 마왕의 딸의 집</b>{state.wedding.departureDay===state.day?<><div className='taxi-car'><img src={art('taxi')} alt='마왕의 딸과 아이가 탄 택시'/></div><small>마왕의 딸과 아이가 마왕성으로 향한다.</small></>:state.wedding.argumentDay===state.day?<><div className="couple-people"><img src={art('hero-0-0-0')}/><img src={art('demon-princess')} alt='마왕의 딸'/></div><small>"우리 잠깐 시간을 갖는 게 좋겠어."</small></>:state.wedding.departureSeen?<small>집이 조용하다.</small>:<div className="couple-people"><img src={art('hero-0-0-0')}/><img src={art('demon-princess')} alt='마왕의 딸'/></div>}</div>:<div className='couple-house vacant-lot'><b>빈 집터</b><small>아직 아무도 살지 않는다.</small></div>}
+                <div className='road-sign frame'>{oldTown?'마을 입구 ↓':'마을 입구 · 이동 제한'}</div><PlayerSprite player={player} state={state}/>
+              </>) : ['crossroads','castle','bananaCastle','city'].includes(room) ? <><div className='town-title plaque'>{({crossroads:'마을 밖 갈림길',castle:'마왕성',bananaCastle:'ㅂ.난의 성',city:'새로운 도시'})[room]}</div>{room==='crossroads'?<><ForestRoad revealed={state.fridge&&oldTown}/><div className='signpost sign-left' aria-label='왼쪽 표지판'><span>← · E</span></div><div className='signpost sign-broken' aria-label='부서진 표지판'><i/><span>… · E</span></div><div className='signpost sign-right' aria-label='오른쪽 표지판'><span>→ · E</span></div></>:room==='city'?<div className='road-gate frame' style={{left:140}}>전자제품 상점 · E<br/>전화기 / 컴퓨터</div>:room==='bananaCastle'?<div className='road-gate frame' style={{left:240}}><img src={art('hero-11-0-0')}/>바나나 · E</div>:<><div className='road-gate frame' style={{left:240}}><img src={art(enemiesFor(bossFor(boss.g*7,state.patternSeed))[0].sprite)}/>마왕 · E</div>{[0,1,2].map(i=><div key={i} className='magic-guard' style={{left:95+i*145,top:155+(i%2)*65}}><div className={'magic-field phase-'+((guardPhase+i)%4)}/><img src={art('minion-0')}/></div>)}<div className='castle-guide plaque'>빛나는 감시 구역을 피하세요</div></>}<div className={'adventure-exit plaque '+(room==='crossroads'?'north-exit':'')}>{room==='crossroads'?'마을로 ↑':'돌아가기 · E'}</div><PlayerSprite player={player} state={state}/></> : room==='official' ? (<><div className="town-title plaque">공식 상회 · 기본 상품 전문</div>{stalls.map((d,i)=><div className="bazaar-stall frame multi-stall" style={{left:d.x,width:96}} key={d.name}><img src={art('crates')} alt="상품"/><img src={art(`hero-${i}-0-0`)} alt="상인"/><span className="plaque">{d.name}</span></div>)}<div className="official-service frame">상회 관리소 · E<br/>정가 매각 / 이사</div><div className="return-door bazaar-exit"><img src={art('return-door')} alt="마을 복귀"/><span className="plaque">마을로</span></div><PlayerSprite player={player} state={state}/></>) : room==='secret' ? (<><div className="town-title plaque">???</div>{oldWomanAvailable&&<div className="secret-npc frame"><img src={art('old-woman')} alt="노파"/><span>노파 · E</span></div>}<div className="secret-altar-map frame"><DemonArmor count={(state.altarSlots||[]).length} className="altar-avatar"/><b>마왕의 제단</b><small>{endless?'무한 모드 · 이용 불가':state.secretRoute==='open'?'E · 봉헌':'잠겨 있음'}</small></div><div className="return-door bazaar-exit"><img src={art('return-door')} alt="창고 복귀"/><span className="plaque">창고로</span></div><PlayerSprite player={player} state={state}/></>) : room==='bazaar' ? (<><div className="bazaar-title plaque">골목 시장</div>{dealers.map(d=><div key={d.i} className="bazaar-stall frame multi-stall" style={{left:d.x,top:d.y,width:96}}><img src={art('crates')} alt="시장 매대"/><img src={art(`hero-${(d.i+4)%6}-0-0`)} alt="상인"/><span className="plaque">{d.name}</span></div>)}<div className="bazaar-decor frame">시장 매물 · DAY {state.day} · 상인 {dealerCount}명</div><div className="element-board frame">속성 상성표 · E<br/>내일의 공략 정보</div>{tunnelReady&&atHome&&<div className='tunnel-return frame'>창고 지하 통로 · E</div>}<div className="tunnel-builder frame"><img src={art('hero-2-0-0')} alt="지하 통로 공사인부"/><span>지하 통로 공사인부 · E</span><small>{Math.min(500,state.tunnelFund||0)}/500 G</small></div><div className="return-door bazaar-exit"><img src={art('return-door')} alt="마을 복귀"/><span className="plaque">마을로</span></div><PlayerSprite player={player} state={state}/></>) : (
+                <>
+                  <div className="warehouse-title frame"><small>창고</small></div>
+                  <div className="warehouse-crates"><img src={art('crates')} alt="재고 상자"/><small className="plaque">재고 보관함</small></div>
+                  {state.computer&&<div className='warehouse-device computer-device'><img src={art('computer')}/><small>컴퓨터 · E</small></div>}{state.phone&&<div className='warehouse-device phone-device'>☎<small>전화기 · E</small></div>}<div className='delivery-door frame'><img src={art('return-door')} alt='배송 마당 출입문'/><b>뒷문 · E</b><small>{readyParcels(state).reduce((n,x)=>n+x.qty,0)}개 도착</small></div>{state.fridge&&<div className="warehouse-computer"><img src={art('fridge')} alt="김치 냉장고"/><small className="plaque">김치 냉장고</small></div>}
+                  <div className="warehouse-book"><img src={art('book')} alt="도감"/><small className="plaque">용사 도감</small></div>
+                  <div className="forge-station"><img src={art("anvil")} alt="모루"/><span className="plaque">모루</span></div>{oldWomanAvailable&&<div className="hidden-passage" aria-label="숨은 통로"/>}{tunnelReady&&<div className="warehouse-tunnel frame"><small>비밀 통로 · 골목 시장</small></div>}<div className="warehouse-exit return-door"><img src={art('return-door')} alt="상점 복귀 출입문"/><span className="plaque">상점으로</span></div>
+                  <PlayerSprite player={player} state={state}/>
+                </>
+              )}
+            </div>
+          </div>
+
+          <footer>
+            <div className="frame">현재 위치: {room === 'shop' ? '상점' : room==='bazaar'?'골목 시장':room==='town'?'밤의 마을':room==='official'?'공식 상회':room==='secret'?'???':({crossroads:'갈림길',castle:'마왕성',bananaCastle:'ㅂ.난의 성',city:'새로운 도시',deliveryYard:'창고 뒤 배송 마당'})[room]||'창고'}</div>
+            <div className="frame">상호작용: {nearby ? ({ taxi:'택시',signLeft:'왼쪽 표지판',signBroken:'부서진 표지판',signRight:'오른쪽 표지판',roadLocked:'잠긴 길',crossroads:'마을 밖',roadBack:'마을 복귀',castle:'마왕성',bananaCastle:'ㅂ.난의 성',city:'새로운 도시',cityBack:'갈림길 복귀',castleBack:'갈림길 복귀',castleAudience:'마왕에게 도전',bananaAudience:'바나나와 대화',devices:'전자제품 상점',computer:'컴퓨터 주문',phone:'전화 주문',delivery:'배송 상자 수령',deliveryEntry:'배송 마당으로 이동',deliveryBack:'창고로 복귀',warehouse: '창고로 이동', exit: '상점으로 복귀', trade: '용사 응대', board: '마왕 게시판', stock: '재고 보관함', market:'상품 상인',official:'공식 상회 입장',officialExit:'마을 복귀',office:'상회 관리소',elements:'속성 상성표',town:'마을로 나가기',townExit:'내 상점으로',secretEntry:'???',secretExit:'창고 복귀',altar:'마왕의 제단',fridge:'김치 냉장고',wedding:'결혼식장', codex: '용사 도감', oldWoman:'노파와 대화',secretPath:'노파 상점 · 비밀 통로',dealer: '밀매상 거래', forge:'모루',bazaar:'밀매상 골목',bazaarExit:'마을 복귀',tunnelBuilder:'지하 통로 공사',bazaarTunnel:'비밀 통로 · 골목 시장',tunnelReturn:'창고 지하 통로' }[nearby]) : '없음'}</div>
+            <div className="frame">파티 {state.party.length}/{boss.party} 명</div>
+            <div className="frame">현재 방문객 {visitors.length+Number(rescuing)}/3명</div>
+            <div className="frame">오늘 방문객 {state.dailyVisitors||0}명 · 누적 {state.totalVisitors||0}명</div>
+            {room==='shop'&&!modal&&!rescuing&&player.y>=103&&waitingVisitors.filter(v=>Math.abs(v.x-player.x)<75).map(v=><button key={v.uid} onClick={()=>open('trade',v.uid)}>{v.name} · {patiencePct(v)}% 응대</button>)}
+            {state.lootItems.length > 0 && <div className="frame">전리품 {lootCount(state.lootItems)}개 보관 중</div>}
+          </footer>
+
+          {saveError&&<p className="notice frame">저장 공간 부족 또는 브라우저 저장 차단: 현재 진행을 저장하지 못했습니다.</p>}{note && <p className="notice frame">{note}</p>}
+        </>
+      )}
+
+      {dawn&&<div className="dawn-overlay" role="status"><div className="celestial-orbit"><span className="orbit-moon">☾</span><span className="orbit-sun">☀</span></div><h2>DAY {dawn}</h2><p>새로운 하루가 시작됩니다</p></div>}
+      {modal && (
+        <div className="overlay">
+          <section className={`dialog frame ${modal==='dealer'?'dealer-dialog':modal==='altar'?'altar-dialog':''}`}>
+            <div className="heading">
+              <h2>
+                {({taxi:'마을 이동 택시',signLeft:'왼쪽 표지판',signBroken:'부서진 표지판',signRight:'오른쪽 표지판',archive:'엔딩 아카이브',records:'무한 모드 최고 기록',inventory:'인벤토리',devices:'전자제품 상점',computer:'컴퓨터 주문',phone:'전화 주문',delivery:'배송 수령대',castleAudience:'마왕과의 결투'})[modal]}{modal==='custom'&&'캐릭터 만들기'}{modal === 'trade' && '손님 응대'}
+                {modal === 'board' && '마왕 게시판'}
+                {modal === 'stock' && '재고 보관함'}
+                {modal === 'market' && stalls[officialIndex].name}{modal==='office'&&'공식 상회 관리소'}{modal==='elements'&&'속성 상성표'}{modal==='wedding'&&'결혼식장'}{modal==='fridge'&&'김치 냉장고'}
+                {modal === 'codex' && '용사 도감'}
+                {modal === 'help' && '도움말'}
+                {modal === 'skill' && '스킬'}
+                {modal === 'battle' && '마왕성 공략전'}
+                {modal === 'loot' && '전리품 매입'}{modal === 'dealer' && '밀매상 시장'}{modal==='forge'&&'대장장이 모루'}{modal==='tunnel'&&'지하 통로 공사'}
+                {modal==='oldWoman'&&'수수께끼의 노파'}{modal==='secretPath'&&'노파의 비밀 상점'}{modal==='altar'&&'마왕의 제단'}{modal === 'ending' && '엔딩'}
+              </h2>
+              {!['battle', 'ending', 'loot'].includes(modal) && <button onClick={() => setModal(['archive','records'].includes(modal)&&screen==='shop'&&state.ended?'ending':'')}>닫기</button>}
+            </div>
+
+            {modal==='records'&&<div className='frame endless-records'><h3>내 최고 기록</h3><p>최다 공략 완료 {records.days||0}일</p><p>최다 승리 {records.wins||0}회</p><p>최고 보유 골드 {(records.gold||0).toLocaleString()} G</p><p>최다 판매 {records.sales||0}개</p><small>이 브라우저에 저장되는 개인 기록입니다. 온라인 순위는 아직 지원하지 않습니다.</small></div>}
+            {modal==='archive'&&<div className="archive-grid">{ENDINGS.map(([id,title,clue,description],i)=><div className="frame archive-entry" key={id}><b>END {i+1} · {archive[id]?title:'???'}</b><small>{archive[id]?'발견 · DAY '+archive[id].day:'미발견'}</small>{archive[id]&&<p>{description}</p>}<button onClick={()=>setHint(hint===id?null:id)}>힌트 {hint===id?'닫기':'보기'}</button>{hint===id&&<p>{clue}</p>}</div>)}</div>}
+            {modal==='inventory'&&<><h3>착용 장비</h3>{[['weapon','무기'],['shield','방패'],['armor','갑옷']].map(([slot,label])=>{const x=state.items.find(x=>x.id===state.equipment?.[slot]);return <div className="stock frame" key={slot}>{label} · {x?<><Icon item={x} designs={state.designs}/>{x.name}<button onClick={()=>setData(s=>unwear(s,slot))}>벗기</button></>:'미착용'}</div>})}<p>개인 능력치: 체력 160 · 공격 {merchantMember(state).atk} · 방어 {merchantMember(state).def}</p><h3>착용 가능한 재고</h3>{state.items.filter(x=>x.stock>0&&gearSlot(x)).map(x=><div className="stock frame" key={x.id}><Icon item={x} designs={state.designs}/>{x.name} · {x.stock}개<button onClick={()=>setData(s=>wear(s,x.id))}>착용</button></div>)}</>}
+            {modal==='devices'&&<>{Object.entries(DEVICE_COST).map(([k,c])=><div className="stock frame" key={k}>{k==='phone'?'전화기':'컴퓨터'} · {c} G<button disabled={state[k]||state.gold<c} onClick={()=>setData(s=>buyDevice(s,k))}>{state[k]?'설치 완료':'구매 및 설치'}</button></div>)}</>}
+            {modal==='computer'&&<>{!tutorial&&!endless&&<section className='frame travel-ticket'><h3>✈ 해외여행표</h3><p>언젠가 상점을 벗어나 넓은 세상을 여행하고 싶다면…</p><b>{TRAVEL_COST.toLocaleString()} G</b><button disabled={state.gold<TRAVEL_COST||state.ended} onClick={()=>{if(window.confirm('해외여행표를 구매하면 이번 영업을 마치고 해외여행을 떠납니다. 구매할까요?'))setData(buyTravelTicket)}}>해외여행표 구매</button><small>할인 쿠폰 적용 제외 · 즉시 발권</small></section>}<p>상품을 장바구니에 담으면 다음 날 창고 뒷문에 배송됩니다.</p>{officialGoods(state.day,state.region,night,state.secretRoute==='hungry').map(x=><div className="stock frame" key={x.id}><Icon item={x}/>{x.name} · {x.cost} G<button onClick={()=>setCart(c=>({...c,[x.id]:Math.max(0,(c[x.id]||0)-1)}))}>−</button><b>{cart[x.id]||0}</b><button onClick={()=>setCart(c=>({...c,[x.id]:Math.min(99,(c[x.id]||0)+1)}))}>+</button></div>)}<div className="frame checkout"><b>총 상품 수 {quote.count}개 · 총 결제 {quote.total} G</b><label><input type="checkbox" disabled={!couponAvailable(state)} checked={coupon&&couponAvailable(state)} onChange={e=>setCoupon(e.target.checked)}/> 15% 할인 쿠폰 {couponAvailable(state)?'사용 가능':'없음'}</label><small>쿠폰 {quote.applied?'적용':'미적용'} · 할인 전 {quote.subtotal} G</small><button disabled={!quote.count||state.gold<quote.total||(!endless&&state.day>=30)} onClick={()=>{setData(s=>checkout(s,cart,coupon));setCart({});setCoupon(false);announce('주문 완료 · 내일 뒷문 배송')}}>결제하기</button></div></>}
+            {modal==='delivery'&&<><p>도착한 상품 {readyParcels(state).reduce((n,x)=>n+x.qty,0)}개</p>{!readyParcels(state).length&&<p>수령할 상자가 없습니다. 컴퓨터 주문은 다음 날 아침 도착합니다.</p>}{readyParcels(state).map((x,i)=><p key={i}>{state.items.find(v=>v.id===x.id)?.name} · {x.qty}개</p>)}<button disabled={!readyParcels(state).length} onClick={()=>{setData(collectParcels);announce('배송 상품을 재고 보관함에 넣었습니다.')}}>배송 받기</button></>}
+            {modal==='phone'&&<>{call?<><p>전화 주문: {call.name} 1개 · {call.price} G</p><button disabled={!state.items.some(x=>x.id===call.id&&x.stock>0)} onClick={()=>{setData(fulfillPhone);announce('전화 주문 완료')}}>주문 수락 및 판매</button></>:<p>오늘 받을 수 있는 전화 주문이 없습니다.</p>}</>}
+            {modal==='castleAudience'&&<><p>마왕의 왕좌가 보인다.</p>{oldTown&&canLineage(state)&&<button onClick={()=>setData(s=>finishEnding(s,'lineage'))}>마왕의 계승을 끝내기</button>}<button disabled={!state.equipment?.weapon} onClick={challengeCastle}>직접 결투하기</button>{!state.equipment?.weapon&&<p>인벤토리에서 무기를 착용해야 합니다.</p>}</>}
+            {modal==='custom'&&<><div className='identity-fields frame'><label>주인공 이름<input maxLength={24} placeholder='상점주인' value={playerName} onChange={e=>setPlayerName(e.target.value)}/></label><label>상점 이름<input maxLength={24} placeholder='LAST SHOP' value={shopName} onChange={e=>setShopName(e.target.value)}/></label></div><Customizer value={custom} change={setCustom} start={()=>start(true,false,newMode)} sprite={merchantSprite}/></>}
+            {modal==='taxi'&&<><p>현재 마을: {regions[townRegion].name} · 내 상점: {regions[state.region].name}</p><p>한 번 해금한 마을만 이동할 수 있습니다. 택시 요금 무료.</p>{regions.map((v,i)=><div key={i} className='stock frame'><b>{v.name}</b><button disabled={i>state.region||i===townRegion} onClick={()=>{setVisitRegion(i);setModal('');setRoom('town');setPlayer({x:630,y:240,dir:'side',frame:0});keys.current.clear();announce(v.name+'에 도착했다.')}}>{i>state.region?'미해금':i===townRegion?'현재 마을':'이동'}</button></div>)}</>}
+            {modal==='signLeft'&&<div className='frame'><h3>← ㅂ.난의 성</h3><p>{state.playerName}: “비난의 성…? 글자가 이상하네.”</p></div>}
+            {modal==='signRight'&&<div className='frame'><h3>마왕성 →</h3><p>오른쪽 길로 이어진다.</p></div>}
+            {modal==='signBroken'&&<div className='frame'><h3>부서진 표지판</h3><p>{state.playerName}: “왜 이 표지판만 없지? 흔적만 남아 있네.”</p>{state.fridge&&<p>“그러고 보니 냉장고는 어디서 배송 온 거지? 이 타이어 자국을 따라가 볼까?”</p>}</div>}
+
+            {modal === 'trade' && hero && (
+              <div className="trade">
+                <div className="portrait frame">
+                  <img src={hero.poor?heroSprite(hero):art(`hero-${hero.i}-${mood}-0`)} alt="용사" />
+                  <p>{hero.name}</p>
+                  <p>{hero.personality} · {hero.job||JOBS[hero.i]}</p><p>인내심 {patiencePercent}%</p><progress max="100" value={patiencePercent}/><p>선호: {preferenceText(hero)}</p>
+                  <p>{state.eye ? `${hero.poor&&hero.richRoll<Math.min(.65,.1+Math.max(0,(chosen?.price||120)-120)*.0005)?hero.richGold:hero.gold} G` : '??? G'}</p>
+                </div>
+                <div className="center frame">
+                  <Tabs value={tab} change={v=>{setTab(v);const x=available.find(x=>v==='전체'||weaponGroup(x)===v);if(x){setItemId(x.id);setPrice(initialSale(x))}}}/><select value={chosen?.id??""} onChange={(e) => { setItemId(Number(e.target.value)); const picked = state.items.find((x) => x.id === Number(e.target.value)); if (picked) setPrice(initialSale(picked)) }}>
+                    {!chosen&&<option value="" disabled>판매할 재고 없음</option>}{filtered(available).map((x) => <option key={x.id} value={x.id}>{hero.preference===x.icon?"★ ":""}{x.name} · 재고 {x.stock}</option>)}
+                  </select>
+                  {chosen && (
+                    <>
+                      <Icon item={chosen} designs={state.designs}/>
+                      <p>{chosen.desc}</p>{!!chosen.atk && <p>공격력 {chosen.atk}</p>}{!!chosen.def && <p>방어력 {chosen.def}</p>}
+                      <p>시장가 {chosen.price} G · 원가 {chosen.cost} G</p><p>{hero.poor?"어떤 물건이든 무료로 받을 수 있습니다.":isBanana(hero)?`바나나! · 평판 +${Math.round(bananaRatingBonus(chosen)*20)}%p`:likes(hero,chosen)?"★ 선호 상품":"원하는 종류가 아닙니다. 구매하지 않습니다."}</p>
+                      <div className="frame haggle"><strong>{hero.poor?0:price} G</strong><div>인내심 {patiencePercent}%</div><progress max="100" value={patiencePercent}/><button disabled={hero.poor||!likes(hero,chosen)} onClick={raisePrice}>가격 증가 +{stepFor(chosen.price,state.haggle)} G</button>{state.eye&&<small>현재 최대 허용가 {saleLimit(hero,chosen,state.rating,state.haggle)} G</small>}</div>
+                    </>
+                  )}
+                  {!hero.poor&&hero.oldItem&&<div className="frame used-offer"><b>기존 물건 매입 제안</b><Icon item={hero.oldItem}/><p>{hero.oldItem.name} · 남은 상태 {hero.oldItem.condition}%</p><label><input type="checkbox" checked={buyOld} onChange={e=>setBuyOld(e.target.checked)}/> {usedBuyPrice(hero.oldItem)} G에 매입하기</label>{buyOld&&<p>판매와 동시에 정산: {price-usedBuyPrice(hero.oldItem)>=0?'+':''}{price-usedBuyPrice(hero.oldItem)} G</p>}</div>}
+                  <div className="trade-actions">
+                    <button disabled={!chosen || !Number.isSafeInteger(price) || price<=0 || (buyOld&&hero.oldItem&&state.gold+price<usedBuyPrice(hero.oldItem))} onClick={() => finishTrade(true)}>{hero.poor?"무료로 증정":"판매하기"}</button>
+                    <button onClick={() => finishTrade(false)}>그냥 보내기</button>
+                  </div>
+                </div>
+                <div className="portrait frame">
+                  <img src={merchantSprite('front', 0,state.appearance)} alt="상점주인" />
+                  <p>{state.playerName}</p>
+                  <p>협상 중에도 인내심이 줄어듭니다.</p><h3>대기 손님</h3>{waitingVisitors.filter(v=>v.uid!==hero.uid).map(v=><p key={v.uid}>{v.name} · {v.personality} · {patiencePct(v)}%</p>)}
+                </div>
+              </div>
+            )}
+
+            {modal === 'board' && (
+              <div className="boss">
+                <img src={art(enemiesFor(boss)[0].sprite)} alt="공략 대상" />
+                <div>
+                  <h3>{boss.name} {boss.title ? `· ${boss.title}` : ''}</h3><p>오늘 속성: {boss.elementLabel} · {boss.isBoss?"마왕 출현일":"부하 공략일"}</p>
+                  <p>적 {boss.count}명 · 전체 체력 {boss.hp} · 공격력 {boss.atk} · 방어력 {boss.def}</p>
+                  <p>오늘 필요한 공략 인원: {boss.party}명</p>
+                  <p>일반 공격: 매 턴 · 90%</p><p>{boss.pattern.name}: {boss.pattern.every}턴마다 · 성공률 {Math.round(boss.pattern.chance*100)}%</p><p>{boss.pattern.desc}</p>
+                </div>
+              </div>
+            )}
+
+            {modal === 'stock' && (
+              <>
+                <Tabs value={tab} change={setTab}/>{filtered(state.items.filter(x=>x.stock>0)).map((x) => (
+                  <div className="stock frame" key={x.id}>
+                    <Icon item={x} designs={state.designs}/>
+                    <span>{x.name}</span>
+                    <span>{x.stock}개 · 시장가 {x.price} G{!regionAllows(x,state.region||0)?" · 이전 지역 재고(판매 불가)":""}</span>
+                  </div>
+                ))}
+                {!!state.usedItems?.length&&<><h3>중고품 보관함</h3>{state.usedItems.map(x=><div className="stock frame" key={x.uid}><Icon item={x}/><span>{x.name} · 상태 {x.condition}%</span><small>현재 추천: {dealerNames[Math.min(usedDealerIndex(x),dealerCount-1)]}</small></div>)}</>}
+                {state.lootItems.length > 0 && (
+                  <>
+                    <h3>보관 중인 전리품 {state.fridge?'· 김치 냉장고 가동 중':''}</h3>
+                    {state.lootItems.map((x, idx) => (
+                      <div className="stock frame" key={`${x.id}-${idx}`}>
+                        <LootIcon id={x.id} />
+                        <span>{x.name}</span>
+                        <span>{x.qty}개 · 개당 {x.value} G · {x.id==='trash'?'부패':state.fridge?'냉장 보존 중':state.day-x.acquiredDay>=3?`부패 위험 ${Math.min(100,30+5*(state.day-x.acquiredDay-3))}%`:`판정까지 ${Math.max(0,LOOT_AGE_LIMIT-state.day+x.acquiredDay)}일`}</span>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </>
+            )}
+
+            {modal==='office'&&<><p>공식 정가 매각과 상점 이전 · 각 상인도 전리품을 정가 매입합니다.</p><h3>공식 전리품 매각 · 정가 (평판 유지)</h3>{state.lootItems.map((x,i)=><div className="stock frame" key={i}>{x.name} · {x.qty}개 · 개당 {x.id==='trash'?10:x.value} G <button onClick={()=>sellLoot(i,1,true)}>1개 판매</button><button onClick={()=>sellLoot(i,x.qty,true)}>전부 판매</button></div>)}<h3>상점 이전</h3><p>이전하면 낮은 등급 상품은 손님에게 판매할 수 없습니다.</p>{regions.map((r,i)=><div className="stock frame" key={r.name}>{r.name} · 자리세 {r.rent} G <button disabled={i<=(state.region||0)||state.gold<r.cost} onClick={()=>{if(canMeetOldWoman(state)&&i>0&&!window.confirm("이사하면 첫 지역의 노파 상점과 제단을 이용할 수 없습니다. 이동할까요?"))return;setData(s=>i<=s.region||s.gold<r.cost?s:({...s,region:i,gold:s.gold-r.cost,rent:rentFor(s.day,i)}));setVisitRegion(null)}}>{i===(state.region||0)?"현재 지역":r.cost+" G 이전"}</button></div>)}</>}
+            {modal==='market'&&<><p>기본 상품만 판매합니다. 내일 해금될 품목도 오늘 밤 구매할 수 있습니다.</p><p>상점주인 모루에서 등급과 속성을 강화하세요.</p>{officialGoods(state.day,townRegion,true,canMeetOldWoman(state)&&state.secretRoute==='hungry').filter(x=>stalls[officialIndex].icons.includes(x.icon)).length===0&&<p>아직 해금된 상품이 없습니다.</p>}{officialGoods(state.day,townRegion,true,canMeetOldWoman(state)&&state.secretRoute==='hungry').filter(x=>stalls[officialIndex].icons.includes(x.icon)).map(x=>(
+                  <div className="stock frame" key={x.id}>
+                    <Icon item={x} designs={state.designs}/>
+                    <span>{x.name}</span>
+                    <span>보유 {state.items.find(v=>v.id===x.id)?.stock||0}개 · 배송 예정 {state.orders.filter(o=>o.id===x.id).length}개</span><span>도매가 {x.cost} G · {x.atk ? `공격 ${x.atk}` : x.def ? `방어 ${x.def}` : "기본 효과"}</span>
+                    <button disabled={state.gold<x.cost} onClick={()=>setData(s=>s.ended||s.gold<x.cost?s:{...s,gold:s.gold-x.cost,tutorialBought:tutorial||s.tutorialBought,items:s.items.map(v=>v.id===x.id?{...v,stock:v.stock+1}:v)})}>즉시 구매</button><button disabled={state.gold<x.cost||(!endless&&state.day>=30)} onClick={() => orderItem(x)}>배송 주문</button>
+                  </div>
+                ))}<h3>전리품 정가 매입</h3><p>공식 상인도 마왕 전리품을 정가로 매입합니다.</p>{!state.lootItems.length&&<p>보유 전리품이 없습니다.</p>}{state.lootItems.map((x,i)=><div className="stock frame" key={'market-loot-'+i}><LootIcon id={x.id}/><span>{x.name}</span><span>{x.qty}개 · 개당 {x.id==='trash'?10:x.value} G</span><button onClick={()=>sellLoot(i,1,true)}>1개 판매</button><button onClick={()=>sellLoot(i,x.qty,true)}>전부 판매</button></div>)}</>}
+            {modal==='elements'&&<><p>{night?'내일':'오늘'} 상대: {(night?tomorrow:boss).name} · {(night?tomorrow:boss).elementLabel}</p><h3>추천 속성: {elementNames[weakness((night?tomorrow:boss).element)]}</h3><table className="element-table"><thead><tr><th>공격 속성</th><th>냉기 적</th><th>화염 적</th><th>번개 적</th></tr></thead><tbody>{Object.keys(elementNames).map(a=><tr key={a}><th>{elementNames[a]}</th>{Object.keys(elementNames).map(b=><td key={b} className={beats[a]===b?'advantage':beats[b]===a?'disadvantage':''}>{beats[a]===b?'유리 +12':beats[b]===a?'불리 -4':'동일 +2'}</td>)}</tr>)}</tbody></table><p>무속성은 보너스 없음. 적의 공격에도 같은 상성이 적용됩니다.</p></>}
+
+            {modal === 'codex' && (
+              <>
+                <p>창고에서 지금까지 만난 용사의 수식어와 특징을 확인할 수 있어.</p>
+                {[...personalities,['거지'],['바나나']].map(([name]) => (
+                  <div key={name} className="frame codex-entry">
+                    <h3>{state.seen?.[name] ? name : '???'}</h3>
+                    <p>{state.seen?.[name] ? traitInfo[name] : '아직 만나지 않은 성격입니다.'}</p>
+                    {!!state.seen?.[name] && <small>방문 기록 {state.seen[name]}회</small>}
+                  </div>
+                ))}
+              </>
+            )}
+
+            {modal === 'help' && <p>영업과 공략이 끝나면 밤이 됩니다. 상점 아래 입구에서 E키를 눌러 마을로 나가세요. 공식 상회에서 상품 구매·전리품 정가 매각·이전, 밀매상 골목에서 중고품 거래가 가능합니다. 창고는 왼쪽 문입니다. 마을 오른쪽의 택시로 이전 지역에 돌아갈 수 있습니다. 초보 시장 아래 출구에는 갈림길이 있습니다.</p>}{modal==='fridge'&&<p>김치 냉장고 작동 중 · 신선한 전리품의 부패 방지 · {lootCount(state.lootItems)}개 보관</p>}{modal==='wedding'&&weddingPending&&<div className='wedding-scene'><div className='wedding-pair'><img src={art('hero-0-0-0')}/><span>♥</span><img src={art('demon-princess')} alt='마왕의 딸'/></div><h3>용사와 마왕의 딸의 결혼식</h3><p>두 사람의 새로운 출발을 축하합니다.</p><button onClick={()=>{setData(attendWedding);setModal('');announce('결혼식 참석 · 축의금 '+Math.min(50,Math.max(0,state.gold))+' G · 명성 +10%p')}}>축의금 {Math.min(50,Math.max(0,state.gold))} G 내고 축하하기</button></div>}
+
+            {modal==='forge'&&<><h3>모루 · 도트 디자인 및 수식어 제작</h3>{!designItem?<p>디자인하거나 강화할 재고가 없습니다.</p>:<><select value={designItem.id} onChange={e=>setDesignId(Number(e.target.value))}>{designable.map(x=><option key={x.id} value={x.id}>{x.name} · {x.stock}개</option>)}</select><div className="forge-preview frame"><Icon item={designItem} designs={state.designs}/><b>{designItem.name}</b></div><PixelEditor key={designItem.id} value={state.designs?.[designItem.id]} onSave={pixels=>{const id=designItem.id;setData(s=>s.items.some(x=>x.id===id&&x.stock>0)?{...s,designs:{...s.designs,[id]:[...pixels]}}:s);setNote('디자인 저장 완료');announce('디자인 저장 완료')}}/><h3>수식어 부여</h3><p>냉기·화염·번개 및 등급 강화. 저장된 디자인은 강화품에도 계승됩니다.</p><div className="forge-options">{forgeChoices(designItem,state.day,state.region).map(y=><div className="stock frame" key={y.id}><span>{y.name}</span><button disabled={state.gold<forgeCost(designItem,y,state.smith)} onClick={()=>forge(designItem,y)}>{forgeCost(designItem,y,state.smith)} G 제작</button></div>)}</div></>}</>}{modal === 'dealer' && <><div className="dealer-summary frame"><div><h3>{dealers[dealerIndex]?.name} · 거래소</h3><small>DAY {state.day} · 상인 {dealerCount}명</small></div><b className="gold">보유 {goldLabel} G</b></div><div className="dealer-columns"><section className="frame dealer-market"><h3>상품 구매</h3><Tabs value={tab} change={setTab}/><div className="dealer-scroll">{filtered(dealerGoods).length===0&&<p>해당 분류의 상품이 없습니다.</p>}{filtered(dealerGoods).map(x=><div className="stock frame dealer-item" key={x.id}><Icon item={x} designs={state.designs}/><div><b>{x.name}</b><small>보유 {state.items.find(v=>v.id===x.id)?.stock||0}개 · {x.price} G</small></div><button disabled={state.gold<x.price} onClick={()=>setData(s=>s.gold<x.price||s.ended?s:({...s,gold:s.gold-x.price,items:s.items.map(v=>v.id===x.id?{...v,stock:v.stock+1}:v)}))}>구매</button></div>)}</div></section><section className="frame dealer-sell"><h3>전리품 및 중고품 매각</h3><p className="frame dealer-preference">오늘의 선호 전리품: {lootNames[preference(state.day,dealerSeed)]} · 매각가 +30%</p><small>1개당 평판 -2%p · 부패 전리품 개당 10 G</small><div className="dealer-scroll"><h3>중고품</h3>{!state.usedItems?.length&&<p>매각할 중고품이 없습니다.</p>}{(state.usedItems||[]).map(x=><div className="stock frame dealer-item" key={x.uid}><Icon item={x}/><div><b>{x.name}</b><small>상태 {x.condition}% · {usedSellPrice(x,dealerIndex,dealerCount)} G {dealerIndex===Math.min(usedDealerIndex(x),dealerCount-1)?'★ 선호':''}</small></div><button onClick={()=>setData(s=>sellUsed(s,x.uid,dealerIndex,dealerCount))}>매각</button></div>)}<h3>전리품</h3>{!state.lootItems.length&&<p>매각할 전리품이 없습니다.</p>}{state.lootItems.map((x,i)=><div className="stock frame dealer-item" key={i}><LootIcon id={x.id}/><div><b>{x.name} {x.id===preference(state.day,dealerSeed)?'★':''}</b><small>{x.qty}개 · 개당 {dealerPrice(x,state.day,dealerSeed,state.haggle)} G</small></div><div className="dealer-buttons"><button onClick={()=>sellLoot(i,1)}>1개</button><button onClick={()=>sellLoot(i,x.qty)}>전부</button></div></div>)}</div></section></div></>}
+
+            {modal==='tunnel'&&!atHome&&<p>내 상점이 있는 마을에서만 창고 연결 공사를 신청할 수 있습니다.</p>}{modal==='tunnel'&&atHome&&<div className='frame'><p>골목 시장 오른쪽 아래의 공사인부가 창고와 골목 시장을 잇는 지하 통로를 뚫어 준다.</p><p>누적 공사비 {Math.min(500,state.tunnelFund||0)}/500 G</p><p>100 G씩 지불해 완성할 수 있다.</p><button disabled={tunnelReady||state.gold<100} onClick={()=>setData(s=>{if((s.tunnelFund||0)>=500||s.gold<100)return s;const next=Math.min(500,(s.tunnelFund||0)+100);return {...s,gold:s.gold-100,tunnelFund:next,tunnelOpen:next>=500}})}>{tunnelReady?'공사 완료':'100 G 지불'}</button>{tunnelReady&&<p>비밀 통로가 완성되었습니다. 창고 오른쪽 위에서 골목 시장으로 바로 이동할 수 있어요.</p>}</div>}
+
+            {modal === 'skill' && (
+              <div className="skill-card frame">
+                <h3>사장님의 눈</h3>
+                <p>손님의 보유 골드를 정확히 볼 수 있게 해준다.</p>
+                <p>현재: {state.eye ? '습득 완료' : '미습득'} · 남은 스킬 포인트 {skillPoints}</p>
+                <button disabled={state.eye || skillPoints < 5} onClick={()=>setData(s=>upgrade(s,"eye",5,1))}>5 SP로 배우기</button><h3>발 빠른 상인 Lv. {state.speed}/5</h3><p>레벨마다 이동속도 +20%</p><button disabled={skillPoints<1||state.speed>=5} onClick={()=>setData(s=>upgrade(s,"speed",1,5))}>1 SP 강화</button><h3>대장장이 Lv. {state.smith}/2</h3><p>모든 속성은 기본 해금 · 레벨마다 제작비 15% 할인</p><button disabled={skillPoints<1||state.smith>=2} onClick={()=>setData(s=>upgrade(s,"smith",1,2))}>1 SP 강화</button><h3>협상의 달인 Lv. {state.haggle||0}/5</h3><p>레벨마다 가격 증가 폭과 판매 허용가 상승, 매입 허용가 감소. 전리품 매각가 +4%.</p><button disabled={skillPoints<=0||(state.haggle||0)>=5} onClick={()=>setData(s=>upgrade(s,"haggle",1,5))}>1 SP로 강화</button>
+              </div>
+            )}
+
+            {modal === 'battle' && battle && (
+              <>
+                <div className="combat-header"><span>{battle.succession?'상점주인':'용사 파티'}</span><b>TURN {battle.turn}</b><span>{battle.boss.isBoss?'마왕':'부하 군단'}</span></div>
+                <div className="combat-totals">
+                  <div>전체 HP {battle.team.reduce((n,h)=>n+h.hp,0)} / {battle.team.reduce((n,h)=>n+(h.max||120),0)}<progress max={battle.team.reduce((n,h)=>n+(h.max||120),0)} value={battle.team.reduce((n,h)=>n+h.hp,0)}/></div>
+                  <div>전체 HP {battle.hp} / {battle.boss.hp}<progress max={battle.boss.hp} value={battle.hp}/></div>
+                </div>
+                <div className="battlefield frame combat-arena">
+                  {['hero','enemy'].map(side=><div className={'combat-team '+side} key={side}>{(side==='hero'?battle.team:battle.enemies).map((h,i)=>{const strikes=battle.events.filter(e=>e.side===side&&e.from===i),hits=battle.events.filter(e=>e.side!==side&&e.to===i),damage=hits.reduce((n,e)=>n+e.damage,0);return <div className={'combat-unit '+(h.hp<=0?'fallen':'')} data-fighter={`${side}-${i}`} key={i}><div key={battle.step||0} className={'combat-body '+(strikes.length?'strike ':'')+(hits.some(e=>e.damage>0)?'hit ':'')+'element-'+(side==='hero'?h.element||'none':battle.boss.element)+' gear-'+(h.gear||'none')}>{h.merchant&&state.demonEquipped?<DemonArmor className="combat-demon" dir="side"/>:<img src={side==='hero'?(h.merchant?merchantSprite('side',0,state.appearance):heroSprite(h,'side',0)):art(h.sprite)} alt={h.name}/>}{side==='hero'&&h.gear&&<span className="battle-held">{h.gearId&&state.items.find(v=>v.id===h.gearId)?<Icon item={state.items.find(v=>v.id===h.gearId)} designs={state.designs}/>:<span className={'item-icon '+h.gear}/>}</span>}{strikes.length>0&&<><span className={'weapon-impact '+(h.gear||'impact-fist')}/>{(side==='hero'?h.element:battle.boss.element)&&<span className={'element-impact fx-'+(side==='hero'?h.element:battle.boss.element)}/>}</>}{damage>0&&<strong className="damage-pop">-{damage}</strong>}</div><small>{h.name}{side==='hero'&&h.job?` · ${h.job}`:''}</small></div>})}</div>)}
+                  <div className="combat-vs">VS</div>
+                </div>
+                <div className="battlelog frame">
+                  {battle.log.map((x, i) => <p key={i}>{x}</p>)}
+                </div>
+                {battle.done && <button disabled={!battleReady} onClick={settleBattle}>{battle.castleChallenge?'결투 결과 확인':battle.succession?(battle.done==='win'?'왕좌 계승하기':'제단으로 돌아가기'):battle.done === 'win' ? '공략 결과 보기' : '패배 정산하기'}</button>}
+              </>
+            )}
+
+            {modal === 'loot' && lootOffer && (
+              <div className="trade loot-trade">
+                <div className="portrait frame">
+                  <img src={heroSprite({ i: lootOffer.ownerIndex ?? 0 }, 'front', 0)} alt="용사" />
+                  <p>{lootOffer.owner}</p>
+                  <p>공략 보상은 이미 지급되었습니다. 매입하면 골드가 차감됩니다.</p>
+                </div>
+                <div className="center frame">
+                  <LootIcon id={lootOffer.id} />
+                  <h3>{lootOffer.name}</h3>
+                  <p>{lootOffer.desc}</p>
+                  <p>개당 시장 예상가 {lootOffer.market} G · 보유 수량 {lootOffer.quantity}개</p>
+                  <div className="frame loot-warning">{!state.lootIntroSeen?'첫 전리품 매입 안내: ':''}{state.fridge?'김치 냉장고 가동 중 · 신선한 전리품은 부패하지 않습니다.':'전리품은 매입 후 3일이 지나면 개별적으로 30% 확률로 썩으며 이후 하루마다 5%p 증가합니다. 썩은 전리품은 10 G에만 팔 수 있습니다.'}</div>
+                  <div className="trade-actions"><button disabled={lootQty<=1} onClick={()=>setLootQty(q=>Math.max(1,q-1))}>−</button><strong>{lootQty} / {lootOffer.quantity}개</strong><button disabled={lootQty>=lootOffer.quantity} onClick={()=>setLootQty(q=>Math.min(lootOffer.quantity,q+1))}>+</button></div>
+                  <button onClick={()=>setLootQty(Math.max(1,Math.min(lootOffer.quantity,Math.floor(state.gold/lootPrice))))}>가능한 만큼 매입 수량 선택</button><p>총 매입가 {lootPrice*lootQty} G · 보유 {goldLabel} G</p>
+                  <div className="frame haggle"><strong>개당 {lootPrice} G</strong><div>인내심 {lootPatience}%</div><progress max="100" value={lootPatience}/><button onClick={lowerLoot}>매입가 감소 -{stepFor(lootOffer.market,state.haggle)} G</button></div>
+                  <div className="trade-actions">
+                    <button disabled={state.gold<lootPrice*lootQty} onClick={confirmLootBuy}>매입하기</button>
+                    <button onClick={declineLootBuy}>거절하기</button>
+                  </div>
+                </div>
+                <div className="portrait frame">
+                  <p>적정가</p>
+                  <p>{state.eye ? `최저 허용가 ${lootLimit(lootOffer,lootPatience,state.haggle)} G` : "??? G"}</p>
+                  <p>너무 싸게 부르면 거래가 결렬됩니다.</p>
+                </div>
+              </div>
+            )}
+
+            {modal==='oldWoman'&&oldWomanAvailable&&<div className="frame"><img style={{height:96,imageRendering:'pixelated'}} src={art('old-woman')} alt="노파"/>{state.secretRoute==='new'?<><p>왜 마왕은 죽어도 죽어도 계속 생길까?</p><button onClick={()=>{setData(reportOldWoman);setModal('');announce('신고해서 포상금을 받았다. +350 G')}}>넌 누구야? 주거침입으로 신고할 거야!</button><button onClick={()=>setData(s=>canMeetOldWoman(s)&&s.secretRoute==='new'?({...s,secretRoute:'hungry'}):s)}>궁금했어!</button></>:<><p>{!(state.pizzaGiven>0)&&state.day-(state.oldTalkDay??state.day)>=2?'배가 고파...':!(state.pizzaGiven>0)&&state.day-(state.oldTalkDay??state.day)>=1?'아직 피자를 기다리고 있단다.':'지금은 배가 고파서 말을 못하겠어. 피자 10조각을 가져다 주렴.'}</p><p>기부 {state.pizzaGiven||0}/10 · 보유 {state.items.filter(x=>x.icon==='icon-pizza').reduce((n,x)=>n+x.stock,0)}개</p><button disabled={state.secretRoute==='open'||!state.items.some(x=>x.icon==='icon-pizza'&&x.stock>0)} onClick={()=>setData(s=>{const x=s.items.find(x=>x.icon==='icon-pizza'&&x.stock>0);if(!x||!canMeetOldWoman(s)||s.secretRoute!=='hungry'||s.pizzaGiven>=10)return s;const n=(s.pizzaGiven||0)+1;return {...s,pizzaGiven:n,secretRoute:n>=10?'open':'hungry',items:s.items.map(v=>v.id===x.id?{...v,stock:v.stock-1}:v)}})}>피자 1조각 기부</button>{state.secretRoute==='open'?<><p>고맙구나. 내 뒤의 길로 가 보렴.</p><button onClick={()=>setModal('secretPath')}>노파 상점 열기</button></>:<div className='report-right'><button onClick={()=>{setData(reportOldWoman);setModal('');announce('신고해서 포상금을 받았다. +350 G')}}>신고하기</button></div>}</>}</div>}
+            {modal==='secretPath'&&oldWomanAvailable&&state.secretRoute==='open'&&<div className="frame secret-shop"><img src={art('old-woman')} alt="노파"/><p>고맙구나. 마왕성의 전리품을 모아 제단에 바치면 왕좌에 도전할 수 있단다.</p><div className="stock frame"><img className="fridge-art" src={art('fridge')} alt="김치 냉장고"/><div><h3>마왕 전리품 전용 김치 냉장고</h3><p>한 번 구매하면 모든 신선한 전리품의 부패를 영구적으로 막아 준다. 이미 썩은 물건은 복구되지 않는다.</p></div><button disabled={state.fridge||state.gold<FRIDGE_COST} onClick={()=>{setData(buyFridge);announce('김치 냉장고 설치 완료');setNote('혼잣말: 그러고 보니… 이 냉장고는 어디서 배송 온 거지?')}}>{state.fridge?'설치 완료':FRIDGE_COST+' G 구매'}</button></div>{!endless&&<button onClick={()=>{setData(s=>canMeetOldWoman(s)&&s.secretRoute==='open'?({...s,demonRecipeKnown:true}):s);setModal('altar')}}>비밀 통로 · 마왕의 제단으로</button>}</div>}
+            {modal==='altar'&&canUseAltar(state)&&<div className="altar-panel"><div className="altar-top"><div className="frame armor-preview"><h3>{state.demonEquipped?'마왕의 장비 착용 완료':'마왕의 장비'}</h3><DemonArmor count={(state.altarSlots||[]).length} className="altar-avatar"/><b>{(state.altarSlots||[]).length}/6 부위 완성</b><small>{state.demonEquipped?'왕좌 계승전 준비 완료':(state.altarSlots||[]).length===6?'모든 부위가 모였습니다. 입기를 선택하세요.':'다음 장비: 마왕의 '+armorParts[(state.altarSlots||[]).length]}</small></div><div className="frame"><p>서로 다른 전리품 6종을 봉헌하면 마왕의 장비가 차례대로 나타납니다.</p><div className="altar-slots">{armorParts.map((part,i)=>{const slot=state.altarSlots?.[i];return <div className={'frame altar-slot '+(slot?'part-complete':'')} key={part}><b>마왕의 {part}</b>{slot?<><LootIcon id={slot.id}/><small>{lootNames[slot.id]} {slot.qty}개</small><small>완성</small></>:<><small>{i===0?10:30}개 필요</small><small>미완성</small></>}</div>})}</div><p>봉헌 완료 {(state.altarSlots||[]).reduce((n,x)=>n+x.qty,0)}/160개</p></div></div>{(state.altarSlots||[]).length<ALTAR_SLOTS?<><h3>다음 부위 · 마왕의 {armorParts[(state.altarSlots||[]).length]}</h3><div className="altar-offerings">{Object.entries(lootNames).map(([id,name])=>{const used=(state.altarSlots||[]).some(x=>x.id===id),qty=altarRequired(state.altarSlots||[]),count=altarCount(state.lootItems,id);return <div className="stock frame" key={id}><LootIcon id={id}/><div><b>{name}</b><small>보유 {count}개</small></div><button disabled={used||count<qty} onClick={()=>{setData(s=>depositAltar(s,id));announce('마왕의 '+armorParts[(state.altarSlots||[]).length]+' 완성')}}>{used?'봉헌 완료':qty+'개 봉헌'}</button></div>})}</div></>:!state.demonEquipped?<div className="frame altar-awaken"><h3>마왕의 장비가 모두 완성되었다.</h3><p>장비를 입으면 현재 세대의 마왕에게 도전할 수 있습니다.</p><button onClick={()=>{setData(equipDemon);announce('마왕의 장비 착용 완료')}}>입기 · 마왕의 힘 각성</button></div>:<div className="frame altar-awaken"><h3>제{state.challengeGeneration||boss.g}대 마왕에게 도전</h3><p>승리하면 제{(state.challengeGeneration||boss.g)+1}대 마왕으로 등극합니다.</p><button disabled={hasVisitors||!!state.pendingOffers?.length} onClick={beginSuccession}>왕좌 계승전 시작</button>{hasVisitors&&<small>상점 손님 응대를 마친 후 도전하세요.</small>}</div>}<button onClick={()=>setModal('secretPath')}>노파 상점으로</button></div>}
+
+            {modal==='ending'&&endless&&<><h2>무한 모드 · 영업 종료</h2><p>자리세를 감당하지 못해 이번 도전이 종료되었습니다. 엔딩 아카이브에는 등록되지 않습니다.</p><p>공략 완료 {state.wins+state.losses}일 · 승리 {state.wins}회 · 판매 {state.soldCount}개</p><button onClick={()=>setModal('records')}>최고 기록 보기</button><button onClick={leaveGame}>메뉴로</button></>}
+            {modal === 'ending' && !endless && (
+              <>
+                <h2>{state.demonEnding?'SECRET END — 제'+(state.demonGeneration||boss.g+1)+'대 마왕':endEntry[1]}</h2>
+                <p>{endEntry[3]}</p><button onClick={()=>setModal('archive')}>엔딩 아카이브 보기</button>
+                <p>승리 {state.wins}회 · 실패 {state.losses}회 · 골드 {goldLabel} G · 평판 {ratingPercent}%</p>
+                <button onClick={leaveGame}>메뉴로</button>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+
+      {toast&&<div key={toast.id} className='event-toast frame' role='status'>{toast.message}</div>}
+    </main>
+  )
+}

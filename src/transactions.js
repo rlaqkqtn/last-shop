@@ -1,0 +1,26 @@
+import {rollWedding} from './town.js'
+import {canMeetOldWoman} from './secretRoute.js'
+import { dealerPrice, lootNames } from './loot.js'
+export function recordRaid(s,boss,won,offers=[],rng=Math.random){
+ if(s.ended||s.dayResult)return s
+ return rollWedding({...s,dayResult:won?'win':'loss',party:[],wins:(s.wins||0)+Number(won),losses:(s.losses||0)+Number(!won),bossWins:(s.bossWins||0)+Number(won&&boss.isBoss),firstBossCleared:!!s.firstBossCleared||!!(won&&boss.isBoss&&boss.g===1),gold:s.gold+(won?100+boss.g*80:0),pendingOffers:won?offers:[],lootDraft:null},rng)
+}
+export function resolveOffer(s,offer,quantity=0,price=0,ratingDelta=0){
+ if(s.ended||!offer||s.pendingOffers?.[0]!==offer||!Number.isInteger(quantity)||quantity<0||quantity>offer.quantity||!Number.isSafeInteger(price)||price<0||quantity>0&&price===0||s.gold<quantity*price)return s
+ return {...s,pendingOffers:s.pendingOffers.slice(1),lootDraft:null,gold:s.gold-quantity*price,rating:Math.max(0,Math.min(5,s.rating+ratingDelta)),lootIntroSeen:s.lootIntroSeen||quantity>0,lootItems:quantity?[...s.lootItems,{id:offer.id,name:lootNames[offer.id],value:offer.market,qty:quantity,acquiredDay:s.day}]:s.lootItems}
+}
+export function sellBatch(s,batch,qty,official,dealerIndex){
+ const i=s.lootItems.indexOf(batch)
+ if(s.ended||i<0||!Number.isSafeInteger(qty)||qty<1||qty>batch.qty)return s
+ const value=official?(batch.id==='trash'?10:batch.value):dealerPrice(batch,s.day,s.patternSeed+dealerIndex,s.haggle)
+ return {...s,gold:s.gold+value*qty,rating:official?s.rating:Math.max(0,s.rating-(0.1*qty)),lootItems:s.lootItems.flatMap((v,j)=>j!==i?[v]:v.qty>qty?[{...v,qty:v.qty-qty}]:[])}
+}
+export function nextDayState(s,ageLoot,rng){
+ if(s.ended||!s.dayResult||s.pendingOffers?.length||s.wedding&&!s.wedding.attended)return s
+ const next=s.day+1, nextDay=s.endless?next:Math.min(next,30), missed=canMeetOldWoman(s)&&['new','hungry'].includes(s.secretRoute)&&s.oldTalkDay!=null&&next-s.oldTalkDay>=3&&!s.pizzaGiven
+ const fine=missed?200:0, afterFine=s.gold-fine
+ const rescue=afterFine>=0&&afterFine<s.rent&&(s.rescueTickets||0)>0
+ const net=afterFine-(rescue?0:s.rent), bankrupt=net<0
+ const due=s.orders.filter(o=>o.day<=next)
+ return {...s,day:nextDay,dayResult:null,ended:(!s.endless&&next>30)||bankrupt,bankrupt,rescueUsed:s.rescueUsed||rescue,rescueTickets:Math.max(0,(s.rescueTickets||0)-Number(rescue)),rescueDay:rescue?nextDay:s.rescueDay,gold:net,rescueEvent:rescue?{day:nextDay,amount:s.rent}:null,dailyVisitors:0,secretRoute:missed?'closed':s.secretRoute,rating:Math.max(0,Math.min(5,s.rating+(s.dayResult==='win'?.15:-.1))),party:[],lootItems:s.fridge?s.lootItems:ageLoot(s.lootItems,nextDay,rng),orders:s.orders.filter(o=>o.day>next),items:s.items.map(x=>({...x,stock:x.stock+due.filter(o=>o.id===x.id).length}))}
+}
