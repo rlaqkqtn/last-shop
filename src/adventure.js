@@ -1,16 +1,27 @@
+import {tradeProgress,stats} from './achievements.js'
 import {bossFor,enemiesFor,BOSS_INTERVAL} from './campaign.js'
 import {officialGoods} from './marketRules.js'
 export const ENDINGS=[
- ['good','전설의 상인','30일 동안 공략에 한 번도 실패하지 않고 평판 60% 이상을 유지해 보자.','왕국 최고의 상인으로 이름을 남겼다.'],
- ['bad','마지막 장부','30일 영업을 마치되 전설의 상인 조건을 충족하지 못하면…','마지막 장부를 덮고 새로운 시작을 준비한다.'],
- ['bankrupt','닫힌 상점','자리세를 감당하지 못하면 어떻게 될까?','상점은 문을 닫았다.'],
- ['demon','새로운 마왕의 탄생','첫 마왕을 쓰러뜨린 뒤 창고의 수수께끼를 풀어 보자.','마왕의 왕좌를 계승했다.'],
- ['lineage','끊어진 마왕의 대','부부싸움 이후 갈림길의 작은 숲길이 열린다. 마왕의 딸이 떠나는 밤을 목격하고 다음 날 검을 착용해 뒷문을 찾아가자.','마왕의 힘이 사라지고 끝없는 계승의 고리가 끊겼다.'],
- ['castle','상인의 마지막 공략','검, 방패, 갑옷을 착용하고 초보 시장의 마왕성 정문으로 가 보자. 세 번의 전투를 통과해야 한다.','상점주인이 직접 마왕을 쓰러뜨렸다.'],
- ['bananaLost','바나나의 성','초보 시장 아래 갈림길의 이상한 이름을 가진 성에는 뜻밖의 주인이 있다.','바나나 빔! 상인은 바나나 피조물로 변해 바나나 왕국의 주민이 되었다.'],
- ['bananaFree','바나나의 은혜','바나나에게 바나나를 판매한 기억은 사라지지 않는다.','바나나의 증언으로 풀려났지만 원래 상점은 이미 철거되었다. 상인은 바나나 마을에 새 상점을 열었다.'],
- ['tutorial','튜토리얼 성공','튜토리얼 모드에서 첫 영업과 공략, 야간 구매를 마쳐 보자.','위대한 상인으로 가는 첫 발걸음'],
- ['travel','해외여행','컴퓨터에서 아주 특별한 상품을 찾아보자.','드디어 이룬 꿈']]
+ ['good','전설의 상인','흔들리지 않는 장부.','왕국 최고의 상인으로 이름을 남겼다.'],
+ ['bad','마지막 장부','마지막 페이지.','마지막 장부를 덮고 새로운 시작을 준비한다.'],
+ ['bankrupt','닫힌 상점','텅 빈 금고.','상점은 문을 닫았다.'],
+ ['demon','새로운 마왕의 탄생','오래된 창고.','마왕의 왕좌를 계승했다.'],
+ ['lineage','끊어진 마왕의 대','조용해진 집.','마왕의 힘이 사라지고 끝없는 계승의 고리가 끊겼다.'],
+ ['castle','상인의 마지막 공략','또 다른 용사.','상점주인이 직접 마왕을 쓰러뜨렸다.'],
+ ['bananaLost','바나나의 성','이상한 표지판.','바나나 빔! 상인은 바나나 피조물로 변해 바나나 왕국의 주민이 되었다.'],
+ ['bananaFree','바나나의 은혜','낯익은 얼굴.','바나나의 증언으로 풀려났지만 원래 상점은 이미 철거되었다. 상인은 바나나 마을에 새 상점을 열었다.'],
+ ['tutorial','튜토리얼 성공','첫걸음.','위대한 상인으로 가는 첫 발걸음'],
+ ['travel','해외여행','먼 곳을 꿈꾸며.','드디어 이룬 꿈'],
+ ['capital','자본주의의 마왕','왕관에도 가격이 있다.','마왕성을 통째로 인수했다. 마왕은 상점의 경비원이 되었다.'],
+ ['bossClient','마왕님도 손님입니다','늦은 손님.','낯선 손님은 바로 다음 세대의 마왕이었다. 상인은 마왕의 전속 상인이 되었다.'],
+ ['taxiWorld','택시 기사의 정체','미터기 너머.','택시 기사는 차원 여행자였다. 상인은 새로운 세계로 떠났다.'],
+ ['emptyShop','아무도 오지 않는 상점','고요한 장부.','마지막 손님과 함께 오래된 상점의 다른 세계로 향했다.'],
+ ['bossHire','상점에 취직한 마왕','앞치마 하나.','마왕은 앞치마를 입고 상점의 상품을 정리하기 시작했다.'],
+ ['meta','컴퓨터 속의 세계','알 수 없는 파일.','도트 세계의 경계 너머, 자신이 게임 속 캐릭터임을 깨달았다.'],
+ ['lastCustomer','마지막 손님','잊지 못할 상인.','모든 용사가 상인에게 감사를 전했다. 왕국은 광장에 상인의 황금 동상을 세웠다.'],
+ ['fridgeWorld','냉장고가 왜 여기서 나와?','낯선 냉기.','냉장고 너머의 현대식 편의점에서 새로운 영업을 시작했다.'],
+ ['worldEdge','세상의 끝','길의 흔적.','지도 끝에서 자신의 상점과 똑같은 오래된 빈 상점을 발견했다.'],
+ ['trueShop','진정한 마지막 상점','','모든 세계의 장부가 하나로 이어졌다. 세계를 넘나드는 마지막 상점의 주인이 되었다.']]
 export const endingId=s=>s.endingId||(s.demonEnding?'demon':s.bankrupt||s.gold<0?'bankrupt':s.losses===0&&s.rating>=3?'good':'bad')
 export const finishEnding=(s,id)=>s.ended||s.endless?s:{...s,ended:true,endingId:id}
 export const gearSlot=x=>!x?null:x.icon==='icon-shield'?'shield':x.icon==='icon-armor'?'armor':['icon-sword','icon-staff','icon-book','icon-shuriken','icon-talisman','icon-mace'].includes(x.icon)?'weapon':null
@@ -36,7 +47,7 @@ export function checkout(s,cart,coupon){const q=cartQuote(s,cart,coupon);if(s.en
 export const readyParcels=s=>(s.parcelOrders||[]).filter(o=>o.day<=s.day)
 export function collectParcels(s){const due=readyParcels(s);if(!due.length||s.ended)return s;return {...s,parcelOrders:s.parcelOrders.filter(o=>o.day>s.day),items:s.items.map(x=>({...x,stock:x.stock+due.filter(o=>o.id===x.id).reduce((n,o)=>n+o.qty,0)}))}}
 export function phoneOffer(s){if(!s.phone||!s.dayResult||s.phoneDay===s.day||s.ended)return null;const pool=officialGoods(s.day,s.region,false).filter(x=>x.icon!=='icon-ticket');const x=pool[(s.day+(s.patternSeed||0))%pool.length];return x?{id:x.id,name:x.name,price:Math.round(x.price*1.2)}:null}
-export function fulfillPhone(s){const o=phoneOffer(s);if(!o||!s.items.some(x=>x.id===o.id&&x.stock>0))return s;return {...s,phoneDay:s.day,gold:s.gold+o.price,rating:Math.min(5,s.rating+.1),items:s.items.map(x=>x.id===o.id?{...x,stock:x.stock-1}:x)}}
+export function fulfillPhone(s){const o=phoneOffer(s);if(!o||!s.items.some(x=>x.id===o.id&&x.stock>0))return s;return {...s,progress:{...tradeProgress(s,s.items.find(x=>x.id===o.id),true,false),dailyServed:stats(s).dailyServed},soldCount:(s.soldCount||0)+1,phoneDay:s.day,gold:s.gold+o.price,rating:Math.min(5,s.rating+.1),items:s.items.map(x=>x.id===o.id?{...x,stock:x.stock-1}:x)}}
 export const canLineage=s=>s.wedding?.departureSeen&&s.day===s.wedding.departureDay+1&&s.items.some(x=>x.id===s.equipment?.weapon&&x.icon==='icon-sword')
 
 export const TRAVEL_COST=15000

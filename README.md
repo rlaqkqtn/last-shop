@@ -49,3 +49,7 @@ GitHub 저장소 루트에 이 폴더의 내용 전체를 올린 뒤 Vercel에�
 ## v0.47
 - 전투 중 갑옷 착용 레이어, 방패와 무기 동시 표시, 무기별 픽셀 모델 및 속성 팔레트.
 - 왕좌 계승전 한 번의 공격으로 승리 시 특별 문구. 능력치와 제단 조건은 변경하지 않음.
+
+
+## v0.48
+20 endings, 18 achievements, short optional clues, persistent statue and cosmetics. Existing saves retain endings; new per-run counters begin when updated. Strict perfect-run ending requires new game.

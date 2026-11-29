@@ -1,3 +1,4 @@
+import {stats} from './achievements.js'
 import {stallPositions} from './officialLayout.js'
 import {catalog,itemsData} from './items.js'
 export const elementNames={ice:'냉기',fire:'화염',lightning:'번개'}
@@ -37,7 +38,7 @@ export const forgeChoices=(x,day,region,skill=0)=>{
  return catalog.filter(y=>y.id!==x.id&&!!y.element&&y.element!==x.element&&(y.baseId||y.id)===(x.baseId||x.id)&&y.tier===x.tier&&unlocked(y,day,region))
 }
 export const forgeCost=(x,y,skill=0)=>Math.max(5,Math.round((Math.max(0,y.cost-x.cost)+(x.element!==y.element?25:15))*(1-.15*skill)))
-export function forgeItem(s,sourceId,targetId){const x=s.items.find(v=>v.id===sourceId),y=s.items.find(v=>v.id===targetId);if(s.ended||!x?.stock||!y||!forgeChoices(x,s.day,s.region||0,s.smith||0).some(v=>v.id===targetId))return s;const cost=forgeCost(x,y,s.smith||0);if(s.gold<cost)return s;const design=s.designs?.[sourceId];return {...s,gold:s.gold-cost,items:s.items.map(v=>v.id===sourceId?{...v,stock:v.stock-1}:v.id===targetId?{...v,stock:v.stock+1}:v),designs:design?{...s.designs,[targetId]:[...design]}:s.designs}}
+export function forgeItem(s,sourceId,targetId){const x=s.items.find(v=>v.id===sourceId),y=s.items.find(v=>v.id===targetId);if(s.ended||!x?.stock||!y||!forgeChoices(x,s.day,s.region||0,s.smith||0).some(v=>v.id===targetId))return s;const cost=forgeCost(x,y,s.smith||0);if(s.gold<cost)return s;const design=s.designs?.[sourceId];return {...s,progress:{...stats(s),crafted:{...stats(s).crafted,[y.icon+':'+y.element]:true}},gold:s.gold-cost,items:s.items.map(v=>v.id===sourceId?{...v,stock:v.stock-1}:v.id===targetId?{...v,stock:v.stock+1}:v),designs:design?{...s.designs,[targetId]:[...design]}:s.designs}}
 export const stalls=[{name:'무기 상인',icons:['icon-sword','icon-mace','icon-shuriken']},{name:'방어구 상인',icons:['icon-shield','icon-armor']},{name:'마법 상인',icons:['icon-staff','icon-book','icon-talisman','icon-ticket']},{name:'물약·식품 상인',icons:['icon-potion-red','icon-potion-blue','icon-pizza','icon-banana']}].map((stall,i)=>({...stall,...stallPositions[i]}))
 
 // Base regional products first (including locked/empty slots); owned variants follow.

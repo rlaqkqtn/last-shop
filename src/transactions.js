@@ -1,3 +1,4 @@
+import {dayProgress,lastCustomer} from './achievements.js'
 import {rollWedding} from './town.js'
 import {canMeetOldWoman} from './secretRoute.js'
 import { dealerPrice, lootNames } from './loot.js'
@@ -22,5 +23,5 @@ export function nextDayState(s,ageLoot,rng){
  const rescue=afterFine>=0&&afterFine<s.rent&&(s.rescueTickets||0)>0
  const net=afterFine-(rescue?0:s.rent), bankrupt=net<0
  const due=s.orders.filter(o=>o.day<=next)
- return {...s,day:nextDay,dayResult:null,ended:(!s.endless&&next>30)||bankrupt,bankrupt,rescueUsed:s.rescueUsed||rescue,rescueTickets:Math.max(0,(s.rescueTickets||0)-Number(rescue)),rescueDay:rescue?nextDay:s.rescueDay,gold:net,rescueEvent:rescue?{day:nextDay,amount:s.rent}:null,dailyVisitors:0,secretRoute:missed?'closed':s.secretRoute,rating:Math.max(0,Math.min(5,s.rating+(s.dayResult==='win'?.15:-.1))),party:[],lootItems:s.fridge?s.lootItems:ageLoot(s.lootItems,nextDay,rng),orders:s.orders.filter(o=>o.day>next),items:s.items.map(x=>({...x,stock:x.stock+due.filter(o=>o.id===x.id).length}))}
+ return {...s,progress:dayProgress(s),endingId:!bankrupt&&next>30&&lastCustomer({...s,rating:Math.min(5,s.rating+(s.dayResult==='win'?.15:-.1))})?'lastCustomer':s.endingId,day:nextDay,dayResult:null,ended:(!s.endless&&next>30)||bankrupt,bankrupt,rescueUsed:s.rescueUsed||rescue,rescueTickets:Math.max(0,(s.rescueTickets||0)-Number(rescue)),rescueDay:rescue?nextDay:s.rescueDay,gold:net,rescueEvent:rescue?{day:nextDay,amount:s.rent}:null,dailyVisitors:0,secretRoute:missed?'closed':s.secretRoute,rating:Math.max(0,Math.min(5,s.rating+(s.dayResult==='win'?.15:-.1))),party:[],lootItems:s.fridge?s.lootItems:ageLoot(s.lootItems,nextDay,rng),orders:s.orders.filter(o=>o.day>next),items:s.items.map(x=>({...x,stock:x.stock+due.filter(o=>o.id===x.id).length}))}
 }
