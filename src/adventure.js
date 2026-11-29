@@ -21,7 +21,10 @@ export const ENDINGS=[
  ['lastCustomer','마지막 손님','잊지 못할 상인.','모든 용사가 상인에게 감사를 전했다. 왕국은 광장에 상인의 황금 동상을 세웠다.'],
  ['fridgeWorld','냉장고가 왜 여기서 나와?','낯선 냉기.','냉장고 너머의 현대식 편의점에서 새로운 영업을 시작했다.'],
  ['worldEdge','세상의 끝','길의 흔적.','지도 끝에서 자신의 상점과 똑같은 오래된 빈 상점을 발견했다.'],
- ['trueShop','진정한 마지막 상점','','모든 세계의 장부가 하나로 이어졌다. 세계를 넘나드는 마지막 상점의 주인이 되었다.']]
+ ['trueShop','진정한 마지막 상점','','모든 세계의 장부가 하나로 이어졌다. 세계를 넘나드는 마지막 상점의 주인이 되었다.'],
+ ['unrequited','이루지 못한 사랑','동업자.','용사는 선택받았고 상인은 혼자 돌아왔다. 장부에는 또 한 줄의 미수금만 남았다.'],
+ ['emptyKingdom','텅 빈 왕국','돌아올 수 없는 길.','복수의 선택 끝에 모든 것이 사라졌다. 영업할 손님도, 돌아갈 상점도 없었다.'],
+ ['happyFamily','행복한 삶','새로운 가족.','두 사람은 함께 상점을 운영했다. 어느 날 상점 앞에서 가족사진을 남겼다.']]
 export const endingId=s=>s.endingId||(s.demonEnding?'demon':s.bankrupt||s.gold<0?'bankrupt':s.losses===0&&s.rating>=3?'good':'bad')
 export const finishEnding=(s,id)=>s.ended||s.endless?s:{...s,ended:true,endingId:id}
 export const gearSlot=x=>!x?null:x.icon==='icon-shield'?'shield':x.icon==='icon-armor'?'armor':['icon-sword','icon-staff','icon-book','icon-shuriken','icon-talisman','icon-mace'].includes(x.icon)?'weapon':null
@@ -30,12 +33,12 @@ export function unwear(s,slot){const id=s.equipment?.[slot];if(!id||s.ended)retu
 export function merchantMember(s){const gear=Object.values(s.equipment||{}).map(id=>s.items.find(x=>x.id===id)).filter(Boolean),w=gear.find(x=>gearSlot(x)==='weapon');return {name:s.playerName||'상점주인',merchant:true,i:0,hp:160,max:160,atk:20+(w?.atk||0),def:4+gear.reduce((n,x)=>n+(x.def||0),0),equipped:!!gear.length,element:w?.element||gear.find(x=>x.element)?.element||'',gear:w?.icon||gear[0]?.icon||'',gearId:w?.id||gear[0]?.id}}
 export const deliveryPrice=x=>Math.max(1,Math.floor(x.cost*.9))
 export const castleGearReady=s=>[['weapon','icon-sword'],['shield','icon-shield'],['armor','icon-armor']].every(([slot,icon])=>s.items.some(x=>x.id===s.equipment?.[slot]&&x.icon===icon))
-export const rearPathOpen=s=>s.wedding?.argumentDay!=null
+export const rearPathOpen=s=>!!s.wedding?.departureSeen
 // Four fictional RPG encounters: three guard trials, then one boss duel.
 export function castleBattle(s,stage){
  if(!castleGearReady(s)||!Number.isInteger(stage)||stage<1||stage>4)return null;
- const base=bossFor(Math.ceil(s.day/BOSS_INTERVAL)*BOSS_INTERVAL,s.patternSeed),g=base.g;
- const target=stage===4?{...base,count:1}:{...base,isBoss:false,stage,count:1,name:`마왕성 수호 기사 ${stage}/3`,hp:55+stage*25+25*(g-1),atk:17+stage*3+3*(g-1),def:4+stage*2+2*(g-1)};
+ const base=bossFor(Math.ceil(s.day/BOSS_INTERVAL)*BOSS_INTERVAL,s.patternSeed,false,s.region),g=base.g;
+ const target=stage===4?{...base,count:1}:{...base,isBoss:false,stage,count:1,name:`마왕성 수호 기사 ${stage}/3`,hp:Math.ceil((55+stage*25+25*(g-1))*(1+.18*(s.region||0))),atk:17+stage*3+3*(g-1)+4*(s.region||0),def:4+stage*2+2*(g-1)+2*(s.region||0)};
  const enemies=enemiesFor(target).map(e=>({...e,name:target.name}));
  return {boss:target,enemies,events:[],hp:target.hp,team:[merchantMember(s)],turn:0,log:[stage===4?'마왕과의 일대일 결투!':`수호 기사 ${stage}/3 · 도전 시작`],done:'',castleChallenge:true,castleStage:stage};
 }

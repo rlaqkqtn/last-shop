@@ -1,0 +1,1 @@
+export const eras=[{name:'고대 마왕성',tech:'고대 석조',color:'#8b7989',hp:1,atk:1,def:0},{name:'마도 마왕성',tech:'마력 보호막',color:'#b78af8',hp:1.18,atk:1.10,def:2},{name:'기계 마왕성',tech:'자동 복구 장갑',color:'#f1a65d',hp:1.38,atk:1.22,def:4},{name:'초월 마왕성',tech:'공간 전환 장치',color:'#64e1ef',hp:1.62,atk:1.36,def:6}]

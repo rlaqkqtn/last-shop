@@ -53,3 +53,11 @@ GitHub 저장소 루트에 이 폴더의 내용 전체를 올린 뒤 Vercel에�
 
 ## v0.48
 20 endings, 18 achievements, short optional clues, persistent statue and cosmetics. Existing saves retain endings; new per-run counters begin when updated. Strict perfect-run ending requires new game.
+
+## v0.49
+- 4개 지역별 적 능력치/기술 특성 및 전투·성 장식. 전투 효과 및 선택형 합성 효과음, 마왕 등장 장면.
+- 기존 캐릭터 PNG 유지. 부부싸움 50% 이후 다음 날 밤 상점 출구에서 택시 컷신. 컷신 완료 뒤 뒷길 해금.
+- 동업 용사 3일 준비 및 공동 토벌, 친선 결투, 3개 신규 이야기. 비극 분기는 직접적인 폭력 묘사 없이 장면 전환으로 표현.
+- 23개 엔딩용 도트 장면/짧은 애니메이션, 사진형 아카이브 및 다시 보기. 실제 PNG를 localStorage에 저장하는 대신 등장 인물 외형/상점 이름/엔딩 ID 스냅샷을 저장하여 장면을 재구성.
+- 바나나 엔딩에 과장된 철거 컷신과 군주 대사 추가. 이전 아카이브와 도전과제 보존.
+- 검증: JS/JSX 문법, Node 로직 테스트, PNG 원본 해시 및 ZIP 검사. Vite/React 패키지 오프라인 캐시 없음으로 실제 빌드와 브라우저 전체 플레이는 미검증.
