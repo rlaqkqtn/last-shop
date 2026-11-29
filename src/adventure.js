@@ -1,6 +1,6 @@
 import {tradeProgress,stats} from './achievements.js'
 import {bossFor,enemiesFor,BOSS_INTERVAL} from './campaign.js'
-import {officialGoods} from './marketRules.js'
+import {officialGoods,demandGoods} from './marketRules.js'
 export const ENDINGS=[
  ['good','전설의 상인','흔들리지 않는 장부.','왕국 최고의 상인으로 이름을 남겼다.'],
  ['bad','마지막 장부','마지막 페이지.','마지막 장부를 덮고 새로운 시작을 준비한다.'],
@@ -49,7 +49,7 @@ export function cartQuote(s,cart,coupon){const goods=officialGoods(s.day,s.regio
 export function checkout(s,cart,coupon){const q=cartQuote(s,cart,coupon);if(s.ended||!s.computer||(!s.endless&&s.day>=30)||!q.count||s.gold<q.total)return s;return {...s,gold:s.gold-q.total,couponUsedDays:q.applied?[...(s.couponUsedDays||[]),s.day]:s.couponUsedDays,parcelOrders:[...(s.parcelOrders||[]),...q.lines.map(x=>({id:x.id,qty:x.qty,day:s.day+1}))]}}
 export const readyParcels=s=>(s.parcelOrders||[]).filter(o=>o.day<=s.day)
 export function collectParcels(s){const due=readyParcels(s);if(!due.length||s.ended)return s;return {...s,parcelOrders:s.parcelOrders.filter(o=>o.day>s.day),items:s.items.map(x=>({...x,stock:x.stock+due.filter(o=>o.id===x.id).reduce((n,o)=>n+o.qty,0)}))}}
-export function phoneOffer(s){if(!s.phone||!s.dayResult||s.phoneDay===s.day||s.ended)return null;const pool=officialGoods(s.day,s.region,false).filter(x=>x.icon!=='icon-ticket');const x=pool[(s.day+(s.patternSeed||0))%pool.length];return x?{id:x.id,name:x.name,price:Math.round(x.price*1.2)}:null}
+export function phoneOffer(s){if(!s.phone||!s.dayResult||s.phoneDay===s.day||s.ended)return null;const pool=demandGoods(s.day,s.region,s.regionSince).filter(x=>x.icon!=='icon-ticket');const x=pool[(s.day+(s.patternSeed||0))%pool.length];return x?{id:x.id,name:x.name,price:Math.round(x.price*1.2)}:null}
 export function fulfillPhone(s){const o=phoneOffer(s);if(!o||!s.items.some(x=>x.id===o.id&&x.stock>0))return s;return {...s,progress:{...tradeProgress(s,s.items.find(x=>x.id===o.id),true,false),dailyServed:stats(s).dailyServed},soldCount:(s.soldCount||0)+1,phoneDay:s.day,gold:s.gold+o.price,rating:Math.min(5,s.rating+.1),items:s.items.map(x=>x.id===o.id?{...x,stock:x.stock-1}:x)}}
 export const canLineage=s=>s.wedding?.departureSeen&&s.day===s.wedding.departureDay+1&&s.items.some(x=>x.id===s.equipment?.weapon&&x.icon==='icon-sword')
 

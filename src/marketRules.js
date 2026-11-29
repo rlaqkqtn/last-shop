@@ -18,7 +18,8 @@ export const regionalGoods=region=>itemsData.filter(x=>!x.element).map(x=>{
  return catalog.find(y=>!y.element&&y.family===x.family&&y.tier===regionTier(region))||x
 })
 export const officialGoods=(day,region,night=false,special=false)=>regionalGoods(region).filter(x=>unlocked(x,day,region)||special&&x.id===13)
-export const demandPool=(day,region)=>[...new Set(officialGoods(day,region,false).filter(x=>x.icon!=='icon-banana'&&(x.icon!=='icon-armor'||day>(region>=1?1:unlockDay('icon-armor')))&&(day>1||region>0||['icon-sword','icon-shield'].includes(x.icon))).map(x=>x.icon))]
+export const demandGoods=(day,region=0,regionSince=1)=>officialGoods(day,region,false).filter(x=>x.icon==='icon-banana'||(['icon-sword','icon-shield'].includes(x.icon)&&region===0)||day>1&&unlocked(x,day-1,region)&&(!(region>0&&day<=regionSince)||!canEnchant(x)&&unlocked(x,day-1,Math.max(0,region-1))))
+export const demandPool=(day,region,regionSince=1)=>[...new Set(demandGoods(day,region,regionSince).filter(x=>x.icon!=='icon-banana').map(x=>x.icon))]
 export const dealerGoodsFor=(day,region,index,count,special=false)=>officialGoods(day,region,false,special).filter(x=>{
  if(count===1)return true
  if(index===1)return !canEnchant(x)

@@ -1,3 +1,4 @@
+import {frontTargets} from './formation.js'
 import {eras} from './eras.js'
 import {elementBonus} from './marketRules.js'
 export const BOSS_INTERVAL=4
@@ -13,7 +14,7 @@ export function enemiesFor(b){const rep=(b.stage-1)%4; return Array.from({length
 export const ending=s=>s.bankrupt||s.gold<0?'bad':s.losses===0&&s.rating>=3?'good':'bad'
 export function round(b){if(b.done)return b;const team=b.team.map(h=>({...h})),enemies=b.enemies.map(e=>({...e})),t=b.turn+1,log=[],events=[];const emit=(side,from,to,damage,kind)=>events.push({side,from,to,damage,kind});const finish=()=>{const hp=enemies.reduce((s,e)=>s+e.hp,0);return {...b,team,enemies,hp,turn:t,events,eventCount:log.length,log:[...log,...b.log].slice(0,40),done:hp<=0?'win':team.every(h=>h.hp<=0)||t>=40?'loss':''}};if(!team.some(h=>h.equipped??(h.atk>27||h.def>3||h.potion))){team.forEach((h,i)=>{const d=Math.min(40,h.hp);h.hp-=d;emit('enemy',0,i,d,'normal')});log.push(t>=3?'장비 부족으로 공략 실패!':'장비가 부족해 공략이 어렵습니다.');return finish()}
 for(const [i,h] of team.entries()){const j=enemies.findIndex(e=>e.hp>0);if(h.hp<=0||j<0)continue;if(Math.random()<.9){const d=Math.max(1,h.atk-b.boss.def+elementBonus(h.element,b.boss.element));enemies[j].hp=Math.max(0,enemies[j].hp-d);emit('hero',i,j,d,h.element||'normal');log.push(`${h.name} → ${enemies[j].name} · ${d} 피해`)}else{emit('hero',i,j,0,'miss');log.push(h.name+' 공격 실패')}}
-for(const [i,e] of enemies.entries()){if(e.hp<=0)continue;const p=b.boss.pattern,special=t%p.every===0&&i===0;const kind=special?p.kind:'normal';if(Math.random()> (special?p.chance:.9))continue;if(kind==='heal'){const d=Math.min(e.max-e.hp,Math.ceil(e.max*.12));e.hp+=d;log.push(e.name+' 회복 +'+d);continue}const alive=team.map((h,j)=>h.hp>0?j:-1).filter(j=>j>=0);const targets=kind==='area'?alive:alive.length?[alive[i%alive.length]]:[];for(const j of targets){const h=team[j];for(let k=0;k<(kind==='double'?2:1)&&h.hp>0;k++){const d=Math.max(1,Math.round(b.boss.atk*(kind==='area'?1.7:kind==='heavy'?2.2:1)/Math.sqrt(b.boss.count)-h.def));h.hp=Math.max(0,h.hp-d);emit('enemy',i,j,d,b.boss.element);log.push(`${e.name} → ${h.name} · ${d} 피해`);if(h.hp>0&&h.hp<=40&&h.potion){h.hp=Math.min(120,h.hp+45);h.potion=false;log.push(h.name+' 물약 사용')}}}}
+for(const [i,e] of enemies.entries()){if(e.hp<=0)continue;const p=b.boss.pattern,special=t%p.every===0&&i===0;const kind=special?p.kind:'normal';if(Math.random()> (special?p.chance:.9))continue;if(kind==='heal'){const d=Math.min(e.max-e.hp,Math.ceil(e.max*.12));e.hp+=d;log.push(e.name+' 회복 +'+d);continue}const alive=team.map((h,j)=>h.hp>0?j:-1).filter(j=>j>=0);const front=frontTargets(team);const targets=kind==='area'?alive:front.length?[front[i%front.length]]:[];for(const j of targets){const h=team[j];for(let k=0;k<(kind==='double'?2:1)&&h.hp>0;k++){const d=Math.max(1,Math.round(b.boss.atk*(kind==='area'?1.7:kind==='heavy'?2.2:1)/Math.sqrt(b.boss.count)-h.def));h.hp=Math.max(0,h.hp-d);emit('enemy',i,j,d,b.boss.element);log.push(`${e.name} → ${h.name} · ${d} 피해`);if(h.hp>0&&h.hp<=40&&h.potion){h.hp=Math.min(120,h.hp+45);h.potion=false;log.push(h.name+' 물약 사용')}}}}
 return finish()}
 
 // Resolve one actor at a time, alternating sides.
@@ -25,7 +26,7 @@ export function action(b,rng=Math.random){
  for(let k=0;k<own.length;k++){const j=(cursor[side]+k)%own.length;if(own[j].hp>0){i=j;break}}
  const t=b.turn+Number(side==='hero'),events=[],log=[];
  const alive=other.map((h,j)=>h.hp>0?j:-1).filter(j=>j>=0);
- const j=alive[0];
+ const j=side==='enemy'?frontTargets(team)[0]:alive[0];
  if(i>=0&&j!==undefined){
   const h=own[i],p=b.boss.pattern, special=side==='enemy'&&t>0&&t%p.every===0;
   const unarmed=!team.some(x=>!x.utility&&(x.innate||(x.equipped??(x.atk>27||x.def>3||x.potion))));

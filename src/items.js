@@ -10,7 +10,7 @@ export const itemsData = [
   { id: 9, name: '수리검', type: 'equipment', icon: 'icon-shuriken', price: 265, cost: 188, stock: 0, atk: 50, tier: 2, desc: '빠르게 날아가 적을 벤다.' },
   { id: 10, name: '부적', type: 'equipment', icon: 'icon-talisman', price: 248, cost: 172, stock: 0, atk: 48, tier: 2, desc: '보호와 저주를 동시에 다루는 이상한 부적.' },
   { id: 11, name: '철퇴', type: 'equipment', icon: 'icon-mace', price: 295, cost: 205, stock: 0, atk: 54, tier: 2, desc: '묵직한 한방을 노리는 둔기.' },
-  { id: 12, name: '메직 패스', type: 'equipment', icon: 'icon-ticket', price: 330, cost: 220, stock: 0, atk: 0, tier: 3, desc: '마왕성 입구로 향하는 비밀의 길. 전투용 무기는 아니다.' },
+  { id: 12, name: '매직 패스', type: 'equipment', icon: 'icon-ticket', price: 330, cost: 220, stock: 0, atk: 0, tier: 3, desc: '마왕성 입구로 향하는 비밀의 길. 전투용 무기는 아니다.' },
   { id: 13, name: '피자', type: 'equipment', icon: 'icon-pizza', price: 65, cost: 35, stock: 0, atk: 30, tier: 3, desc: '전투 전에 먹으면 힘이 나는 뜨거운 피자.' },
   { id: 14, name: '바나나', type: 'equipment', icon: 'icon-banana', price: 52, cost: 30, stock: 0, atk: 18, tier: 1, desc: '기묘하게도 어떤 손님은 이것만을 원한다.' },
 ]
