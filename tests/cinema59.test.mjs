@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {ENDING_SCENES} from '../src/endingScenes56.js';
+const read=n=>readFileSync(new URL('../'+n,import.meta.url),'utf8');
+assert.match(JSON.parse(read('package.json')).version,/^0\.(59|60)\.0$/);
+assert.equal(Object.keys(ENDING_SCENES).length,27);
+const c=read('src/Cinematics.jsx'),a=read('src/App.jsx'),f=read('src/celebration56.jsx');
+assert(c.includes('elapsed>=duration')&&c.includes('done||paused')&&c.includes('PauseContext.Provider'));
+assert(a.includes('sound={battleSound}')&&a.includes('packageInfo.version')&&!a.includes('<small>v0.57</small>'));
+assert(f.includes('length:240')&&f.includes('Math.floor(i/48)'));
+assert(a.includes('playAchievementSound()')&&a.includes('q.slice(1)),6000'));
+console.log('PASS: v0.59 playback, sound, version and celebration integration (static checks).');

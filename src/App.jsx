@@ -1,3 +1,4 @@
+import packageInfo from '../package.json'
 import {customAvatarURL} from './avatar57.js'
 import {avatarAsset,selectAppearance} from './costumes.js'
 import {residentPositions,residentSpeaker,residentLine,isMobile} from './residents56.js'
@@ -11,7 +12,7 @@ import {formationFor} from './formation'
 import {chooseJobDemand} from './jobDemand'
 import WeddingHall from './WeddingHall'
 import {readLibrary,writeLibrary,saveSlot,clearSlot,cleanDesigns,validPixels} from './designLibrary'
-import {enableBattleAudio,playHit,playBossIntro} from './battleAudio'
+import {enableBattleAudio,playHit,playBossIntro,playSceneSound,playAchievementSound,setGameAudioEnabled} from './battleAudio'
 import {EndingPhoto,EndingCinema,TaxiCinema} from './Cinematics'
 import {partnerAvailable,partnerActive,partnerRemaining,recruit,expirePartner,partnerBattle,rivalBattle,departureDue,markDeparture} from './story49'
 import {eras} from './eras'
@@ -336,7 +337,9 @@ export default function App() {
   const [townSpeaker,setTownSpeaker]=useState(null);const [residentTick,setResidentTick]=useState(0)
   const [facility,setFacility]=useState(null)
   const [battleEffects,setBattleEffects]=useState(()=>{try{return localStorage.getItem("lastshop_fx")!=="off"}catch{return true}})
-  const [battleSound,setBattleSound]=useState(false)
+  const [battleSound,setBattleSound]=useState(()=>{try{return localStorage.getItem('lastshop_sound')!=='off'}catch{return true}})
+  useEffect(()=>{try{localStorage.setItem('lastshop_sound',battleSound?'on':'off')}catch{};setGameAudioEnabled(battleSound);if(!battleSound)return;const unlock=()=>{enableBattleAudio();setGameAudioEnabled(true)};window.addEventListener('pointerdown',unlock);window.addEventListener('keydown',unlock);return()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock)}},[battleSound])
+  function toggleSound(){if(!battleSound)enableBattleAudio();setGameAudioEnabled(!battleSound);setBattleSound(v=>!v)}
   useEffect(()=>{try{localStorage.setItem("lastshop_fx",battleEffects?"on":"off")}catch{}},[battleEffects])
   const [castleRear,setCastleRear]=useState(false)
   const [unlockNotice,setUnlockNotice]=useState(null)
@@ -370,8 +373,9 @@ export default function App() {
   const repeatedEnding=endingVisit?.id===eid&&endingVisit.repeat;
   function resumeRepeatedEnding(){if(!mayContinueEnding(state,eid,repeatedEnding))return;setData(s=>continueEnding(s,eid,repeatedEnding));setEndingSeen(null);setEndingVisit(null);setBattle(null);setModal('');setVisitRegion(null);setCastleRear(false);setRoom('shop');setPlayer({x:200,y:118,dir:'front',frame:0});keys.current.clear();resultLock.current=false;dayLock.current=false;announce('이미 발견한 엔딩 · 영업을 계속합니다.')}
   useEffect(()=>{if(tutorial)return;const ids=earned(screen==='shop'&&data?data:{},archive,ENDINGS,badges);if(!ids.length)return;const next={...badges,...Object.fromEntries(ids.map(id=>[id,{day:data?.day||0}]))};setBadges(next);try{localStorage.setItem('lastshop_achievements',JSON.stringify(next))}catch{}setAchievementToast(old=>[...old,...ids])},[data,archive,badges,tutorial,screen]);
-  useEffect(()=>{if(!achievementToast.length)return;const t=setTimeout(()=>setAchievementToast(q=>q.slice(1)),4000);return()=>clearTimeout(t)},[achievementToast]);
+  useEffect(()=>{if(!achievementToast.length)return;const t=setTimeout(()=>setAchievementToast(q=>q.slice(1)),6000);return()=>clearTimeout(t)},[achievementToast]);
   useEffect(()=>{try{localStorage.setItem('lastshop_decor',JSON.stringify(decor))}catch{}},[decor]);
+  useEffect(()=>{if(achievementToast[0]&&battleSound)playAchievementSound()},[achievementToast[0],battleSound]);
   function recordStory(id){setArchive(a=>{if(a[id])return a;const next={...a,[id]:{day:state.day,playerName:state.playerName,shopName:state.shopName,appearance:state.appearance,region:state.region,photo:id}};try{localStorage.setItem('lastshop_archive',JSON.stringify(next))}catch{}return next})}
   useEffect(()=>{if(screen==='shop'&&data?.partner?.status==='preparing'&&!partnerActive(data)){setData(expirePartner);announce('용사: 나 혼자 가겠어! · 이후 소식이 끊겼다.')}},[screen,data?.day,data?.partner?.status]);
   useEffect(()=>{if(screen!=='shop'||!data?.ended){setEndingSeen(null);setReplayRepeated(false)}},[data?.ended,screen]);
@@ -733,6 +737,7 @@ export default function App() {
       }
     }
 
+    if(equipped&&battleSound)playSceneSound('paper');
     if(equipped&&old)message+=` · ${old.name} 매입 -${oldCost} G`
     setData((s) => s.ended||(equipped&&(!s.items.some(x=>x.id===chosen.id&&x.stock>0)||s.gold+(hero.poor||freePig?0:price)<oldCost||old&&s.usedItems?.some(x=>x.uid===old.uid)))?s:({
       ...s,
@@ -901,11 +906,11 @@ export default function App() {
           <button disabled={!canContinue} onClick={()=>start(false)}>스토리 이어하기</button>
           <button disabled={!unlockedModes||!endlessData||endlessData.ended} onClick={()=>start(false,false,'endless')}>무한 모드 이어하기</button>
           <button onClick={()=>setModal('records')}>무한 모드 최고 기록</button>
-          <button onClick={()=>{setHint(null);setModal('archive')}}>엔딩 아카이브 · {ENDINGS.filter(e=>archive[e[0]]).length}/{ENDINGS.length}</button><button onClick={()=>setModal('achievements')}>도전과제 · {ACHIEVEMENTS.filter(a=>badges[a[0]]).length}/{ACHIEVEMENTS.length}</button>{trueReady&&!archive.trueShop&&<button onClick={()=>{setModal('trueShop')}}>마지막 장부</button>}<small>v0.57</small>
+          <button onClick={()=>{setHint(null);setModal('archive')}}>엔딩 아카이브 · {ENDINGS.filter(e=>archive[e[0]]).length}/{ENDINGS.length}</button><button onClick={()=>setModal('achievements')}>도전과제 · {ACHIEVEMENTS.filter(a=>badges[a[0]]).length}/{ACHIEVEMENTS.length}</button>{trueReady&&!archive.trueShop&&<button onClick={()=>{setModal('trueShop')}}>마지막 장부</button>}<button onClick={toggleSound}>효과음 {battleSound?"ON":"OFF"}</button><small>v{packageInfo.version.replace(/\.0$/, "")}</small>
         </section>
       ) : (
         <>
-          <header className="hud">
+          <header className="hud"><button onClick={toggleSound}>효과음 {battleSound?"ON":"OFF"}</button>
             <b className="frame">{endless?"무한 모드 · ":""}DAY {state.day} · {regions[state.region||0].name} · {state.shopName}</b><button disabled={rescuing||!!dawn||weddingPending||hasVisitors||!!modal||state.ended||!!state.pendingOffers?.length||(!state.dayResult&&state.party.length<boss.party)||(tutorial&&(state.dayResult?!trainingFinish:!trainingReady))} onClick={()=>state.dayResult?finalizeDay(state.dayResult==='win'):beginBattle()}>{state.dayResult?"다음 날로":"영업 종료 · 공략 시작"}</button>
             <b className="frame">{night?"☾ 야간":"☀ 영업 중"}</b>{weddingPending&&<b className="frame">결혼식 초대 · 마을로 이동</b>}<b className="frame gold">{goldLabel} G</b>
             <b className="frame">자리세 {state.rent} G</b>
@@ -1021,8 +1026,8 @@ export default function App() {
             {modal==='partner'&&<div className='frame partner-dialog'><img src={art('hero-0-0-0')} alt='용사'/>{partnerAvailable(state)?<><p>용사: 마왕을 이기고 결혼해서 행복하게 살고 싶어!</p><button onClick={()=>{setData(recruit);setModal('')}}>나도 같이 가자.</button><button onClick={()=>setModal('')}>좋은 꿈이네.</button></>:partnerActive(state)?<><h3>동업 준비 · {partnerRemaining(state)}일 남음</h3><p>검, 방패, 갑옷 착용 {castleGearReady(state)?'완료':'필요'}</p><button disabled={!castleGearReady(state)} onClick={()=>startPartner(1)}>마왕을 이기러 가자!</button></>:<><p>상인은 한동안 아무 말도 하지 않았다.</p><button onClick={()=>specialEnd('unrequited')}>이 이야기를 마친다</button><button onClick={()=>setModal('revengeStory')}>복수의 길을 선택한다</button><button onClick={()=>setModal('')}>영업으로 돌아가기</button></>}</div>}
             {modal==='partnerRival'&&<div className='frame partner-dialog'><img src={art('demon-princess')} alt='마왕의 딸'/><p>두 동업자는 마왕의 딸에게 마음을 빼앗겼다.</p><p>마왕의 딸: 두 사람 모두 훌륭하군. 친선 결투로 실력을 보여줘.</p><button onClick={startRival}>용사와 경쟁한다</button></div>}
             {modal==='revengeStory'&&<><EndingPhoto id='lineage' snapshot={state} animated/><p>상인은 다시 마왕성으로 향했다. 화면이 천천히 어두워진다.</p><button onClick={()=>specialEnd('emptyKingdom')}>그 후의 이야기</button></>}
-            {modal==='partnerResult'&&<EndingCinema key='unrequited' id='unrequited' snapshot={state} onDone={()=>setModal('partner')}/>}
-            {modal==='endingReplay'&&replayId&&<EndingCinema key={replayId} id={replayId} snapshot={archive[replayId]} onDone={()=>setModal('archive')}/>}
+            {modal==='partnerResult'&&<EndingCinema sound={battleSound} key='unrequited' id='unrequited' snapshot={state} onDone={()=>setModal('partner')}/>}
+            {modal==='endingReplay'&&replayId&&<EndingCinema sound={battleSound} key={replayId} id={replayId} snapshot={archive[replayId]} onDone={()=>setModal('archive')}/>}
             {modal==='records'&&<div className='frame endless-records'><h3>내 최고 기록</h3><p>최다 공략 완료 {records.days||0}일</p><p>최다 승리 {records.wins||0}회</p><p>최고 보유 골드 {(records.gold||0).toLocaleString()} G</p><p>최다 판매 {records.sales||0}개</p><small>이 브라우저에 저장되는 개인 기록입니다. 온라인 순위는 아직 지원하지 않습니다.</small></div>}
             {modal==='archive'&&<div className="archive-grid">{ENDINGS.map(([id,title,clue,description],i)=><div className="frame archive-entry" key={id}><b>END {i+1} · {archive[id]?title:'???'}</b><small>{archive[id]?archive[id].day?'발견 · DAY '+archive[id].day:'발견 완료':'미발견'}</small>{archive[id]&&<><EndingPhoto id={id} snapshot={archive[id]}/><p>{description}</p>{id==='bananaLost'&&<small className='costume-unlock'>특별 의상 · 바나나 해금</small>}<small>{archive[id].playerName||'상점주인'} · {archive[id].shopName||'LAST SHOP'}</small><button onClick={()=>{setReplayId(id);setModal('endingReplay')}}>다시 감상</button></>}{!archive[id]&&<div className='locked-photo'>?</div>}{!archive[id]&&clue&&<><button className='tiny-hint' onClick={()=>setHint(hint===id?null:id)}>{hint===id?'단서 접기':'작은 단서'}</button>{hint===id&&<small>{clue}</small>}</>}</div>)}</div>}
             {modal==='achievements'&&<><p>달성 {ACHIEVEMENTS.filter(a=>badges[a[0]]).length}/{ACHIEVEMENTS.length} · 본편과 무한 모드에서 달성 · 브라우저에 영구 저장</p><div className="achievement-grid">{ACHIEVEMENTS.map(([id,title,desc,test,reward])=><div key={id} className={'frame achievement-entry '+(badges[id]?'achieved':'')}><b>{badges[id]?'★':'◇'} {title}</b><small>{desc}</small><small>{badges[id]?'달성 완료':'미달성'}</small>{reward&&<button disabled={!badges[id]} onClick={()=>setDecor(d=>({...d,[id]:!d[id]}))}>{reward} · {decor[id]?'사용 중':'장착'}</button>}</div>)}</div></>}
@@ -1030,7 +1035,7 @@ export default function App() {
             {modal==='bossClient'&&<><p>낯선 손님: 내일은 중요한 일이 있네. 좋은 장비 하나 부탁하지.</p>{state.items.filter(x=>x.stock>0&&regionAllows(x,state.region)&&gearSlot(x)==='weapon'&&x.icon!=='icon-banana').map(x=><div className='stock frame' key={x.id}><Icon item={x}/>{x.name} · {x.price} G<button onClick={()=>{setData(s=>({...s,progress:{...tradeProgress(s,x,true,false),dailyServed:stats(s).dailyServed},mysteryOrder:{day:s.day,id:x.id},gold:s.gold+x.price,soldCount:s.soldCount+1,items:s.items.map(i=>i.id===x.id?{...i,stock:i.stock-1}:i)}));setModal('');announce('낯선 손님이 떠났다.')}}>판매</button></div>)}</>}
             {modal==='emptyShop'&&<><p>낯선 손님: 오래 기다렸어. 저쪽 세상에는 아직 열린 상점이 없지.</p><button onClick={()=>specialEnd('emptyShop')}>문을 연다</button></>}
             {modal==='trueShop'&&trueReady&&<><p>모든 장부가 하나로 이어진다.</p><button onClick={()=>{const next={...archive,trueShop:{day:0,photo:'trueShop',appearance:state.appearance,playerName:state.playerName,shopName:state.shopName}};setArchive(next);try{localStorage.setItem('lastshop_archive',JSON.stringify(next))}catch{}setModal('trueResult')}}>마지막 장부를 펼친다</button></>}
-            {modal==='trueResult'&&<EndingCinema key='trueShop' id='trueShop' snapshot={archive.trueShop} onDone={()=>setModal('archive')}/>}
+            {modal==='trueResult'&&<EndingCinema sound={battleSound} key='trueShop' id='trueShop' snapshot={archive.trueShop} onDone={()=>setModal('archive')}/>}
             {modal==='bossReveal'&&<><h3>마왕이 어제 판매한 장비를 착용하고 나타났다.</h3><div className='stock frame'><img style={{width:70,imageRendering:'pixelated'}} src={art(enemiesFor(boss)[0].sprite)} alt='마왕'/>{state.items.find(x=>x.id===state.mysteryOrder?.id)&&<Icon item={state.items.find(x=>x.id===state.mysteryOrder?.id)} designs={state.designs}/>}</div><p>마왕: 앞으로도 내 장비를 맡아 주겠나?</p><button onClick={()=>specialEnd('bossClient')}>전속 상인 계약</button><button onClick={()=>{setData(s=>({...s,mysteryOrder:null}));setModal('')}}>거절하기</button></>}
             {modal==='inventory'&&<><h3>착용 장비</h3>{[['weapon','무기'],['shield','방패'],['armor','갑옷']].map(([slot,label])=>{const x=state.items.find(x=>x.id===state.equipment?.[slot]);return <div className="stock frame" key={slot}>{label} · {x?<><Icon item={x} designs={state.designs}/>{x.name}<button onClick={()=>setData(s=>unwear(s,slot))}>벗기</button></>:'미착용'}</div>})}<p>개인 능력치: 체력 160 · 공격 {merchantMember(state).atk} · 방어 {merchantMember(state).def}</p><h3>착용 가능한 재고</h3>{state.items.filter(x=>x.stock>0&&regionAllows(x,state.region)&&gearSlot(x)).map(x=><div className="stock frame" key={x.id}><Icon item={x} designs={state.designs}/>{x.name} · {x.stock}개<button onClick={()=>setData(s=>wear(s,x.id))}>착용</button></div>)}</>}
             {modal==='devices'&&<>{Object.entries(DEVICE_COST).map(([k,c])=><div className="stock frame" key={k}>{k==='phone'?'전화기':'컴퓨터'} · {c} G<button disabled={state[k]||state.gold<c} onClick={()=>setData(s=>buyDevice(s,k))}>{state[k]?'설치 완료':'구매 및 설치'}</button></div>)}</>}
@@ -1158,7 +1163,7 @@ export default function App() {
 
             {modal === 'battle' && battle && (
               <>
-                <div className="combat-header">{!battle.done&&<button className="fx-toggle" onClick={skipCurrentBattle}>전투 스킵 ⏩</button>}<button className="fx-toggle" onClick={()=>setBattleEffects(v=>!v)}>타격 효과 {battleEffects?"ON":"OFF"}</button><button className="fx-toggle" onClick={()=>setBattleSound(v=>v?false:enableBattleAudio())}>효과음 {battleSound?"ON":"OFF"}</button><span>{battle.partnerBattle?'동업 파티':battle.succession||battle.castleChallenge||battle.rival?'상점주인':'용사 파티'}</span><b>TURN {battle.turn}</b><span>{battle.castleChallenge?(battle.castleStage===4?'마왕 · 최종 결투':`수호 기사 ${battle.castleStage}/3`):battle.boss.isBoss?'마왕':'부하 군단'}</span></div>
+                <div className="combat-header">{!battle.done&&<button className="fx-toggle" onClick={skipCurrentBattle}>전투 스킵 ⏩</button>}<button className="fx-toggle" onClick={()=>setBattleEffects(v=>!v)}>타격 효과 {battleEffects?"ON":"OFF"}</button><button className="fx-toggle" onClick={()=>toggleSound()}>효과음 {battleSound?"ON":"OFF"}</button><span>{battle.partnerBattle?'동업 파티':battle.succession||battle.castleChallenge||battle.rival?'상점주인':'용사 파티'}</span><b>TURN {battle.turn}</b><span>{battle.castleChallenge?(battle.castleStage===4?'마왕 · 최종 결투':`수호 기사 ${battle.castleStage}/3`):battle.boss.isBoss?'마왕':'부하 군단'}</span></div>
                 <div className="combat-totals">
                   <div>전체 HP {battle.team.reduce((n,h)=>n+h.hp,0)} / {battle.team.reduce((n,h)=>n+(h.max||120),0)}<progress max={battle.team.reduce((n,h)=>n+(h.max||120),0)} value={battle.team.reduce((n,h)=>n+h.hp,0)}/></div>
                   <div>전체 HP {battle.hp} / {battle.boss.hp}<progress max={battle.boss.hp} value={battle.hp}/></div>
@@ -1211,7 +1216,7 @@ export default function App() {
             {modal==='ending'&&endless&&<><h2>무한 모드 · 영업 종료</h2><p>자리세를 감당하지 못해 이번 도전이 종료되었습니다. 엔딩 아카이브에는 등록되지 않습니다.</p><p>공략 완료 {state.wins+state.losses}일 · 승리 {state.wins}회 · 판매 {state.soldCount}개</p><button onClick={()=>setModal('records')}>최고 기록 보기</button><button onClick={leaveGame}>메뉴로</button></>}
             {modal === 'ending' && !endless && (
               <>
-                {endingVisit?.id!==eid?null:repeatedEnding&&!replayRepeated&&endingSeen!==eid?<div className='frame repeat-ending'><h3>이미 발견한 엔딩</h3><p>{endEntry[1]}</p>{mayContinueEnding(state,eid,true)?<><p>이번 회차의 영업을 이어갈 수 있습니다.</p><button onClick={resumeRepeatedEnding}>엔딩 건너뛰고 계속 영업</button></>:<p>이번 회차는 종료되었습니다.</p>}<button onClick={()=>setReplayRepeated(true)}>엔딩 다시 보기</button><button onClick={()=>setModal('archive')}>아카이브</button><button onClick={leaveGame}>메뉴로</button></div>:endingSeen!==eid?<EndingCinema key={eid} id={eid} snapshot={state} onDone={()=>setEndingSeen(eid)}/>:<><EndingPhoto id={eid} snapshot={state}/><h2>{state.demonEnding?'SECRET END — 제'+(state.demonGeneration||boss.g+1)+'대 마왕':endEntry[1]}</h2>
+                {endingVisit?.id!==eid?null:repeatedEnding&&!replayRepeated&&endingSeen!==eid?<div className='frame repeat-ending'><h3>이미 발견한 엔딩</h3><p>{endEntry[1]}</p>{mayContinueEnding(state,eid,true)?<><p>이번 회차의 영업을 이어갈 수 있습니다.</p><button onClick={resumeRepeatedEnding}>엔딩 건너뛰고 계속 영업</button></>:<p>이번 회차는 종료되었습니다.</p>}<button onClick={()=>setReplayRepeated(true)}>엔딩 다시 보기</button><button onClick={()=>setModal('archive')}>아카이브</button><button onClick={leaveGame}>메뉴로</button></div>:endingSeen!==eid?<EndingCinema sound={battleSound} key={eid} id={eid} snapshot={state} onDone={()=>setEndingSeen(eid)}/>:<><EndingPhoto id={eid} snapshot={state}/><h2>{state.demonEnding?'SECRET END — 제'+(state.demonGeneration||boss.g+1)+'대 마왕':endEntry[1]}</h2>
                 <p>{endEntry[3]}</p>{eid==='lastCustomer'&&<div className='ending-statue frame'><img src={merchantSprite('front',0,state.appearance)} alt='황금 동상'/><b>{state.playerName} · {state.shopName}</b><small>마을 광장에 동상이 세워졌다.</small></div>}{eid==='bananaFree'&&<div className="banana-new-shop frame"><img src={art('hero-11-0-0')} alt="바나나"/><b>{state.shopName} · 바나나 마을점</b><small>바나나 기사단과 마을 주민들이 새 단골이 되었다.</small></div>}<button onClick={()=>setModal('archive')}>엔딩 아카이브 보기</button>
                 <p>승리 {state.wins}회 · 실패 {state.losses}회 · 골드 {goldLabel} G · 평판 {ratingPercent}%</p>
                 {mayContinueEnding(state,eid,repeatedEnding)&&<button onClick={resumeRepeatedEnding}>계속 영업</button>}<button onClick={leaveGame}>메뉴로</button></>}

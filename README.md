@@ -119,3 +119,12 @@ GitHub 저장소 루트에 이 폴더의 내용 전체를 올린 뒤 Vercel에�
 - 기존 엔딩 사진의 캐릭터와 배경을 레이어별로 움직입니다. 장면별 입장/퇴장, 걷기 프레임, 축하, 표정, 조명, 소품 이동을 추가했습니다.
 - 엔딩 아카이브의 최종 사진은 그대로 유지합니다. 장면당 약 4초, 다음 장면 및 건너뛰기 유지.
 - v0.57 Windows 파일명 충돌 수정 포함. 기존 저장 방식 및 도트 원본 유지.
+
+### v0.59
+- Ending archive scenes automatically advance, with pause, replay, skip and progress bar. Existing sprites have scene-specific motion and directional frame changes.
+- Original synthesized effects for cinematic beats, trading and achievements; sound toggle persisted locally.
+- Five celebration bursts, 240 confetti pieces, six-second achievement popup. Reduced-motion preference respected.
+- Menu version derived from package.json. Browser/Vite execution not verified in packaging environment.
+
+### v0.60
+- 엔딩 장면 2.5초, 장면/대사 2:1 레이아웃 및 큰 글자, 동작 시간 조정.
