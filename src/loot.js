@@ -5,3 +5,5 @@ export function normalizeLoot(items,day){return (items||[]).filter(x=>x&&(x.id==
 export function ageLoot(items,day,rng=Math.random){return items.flatMap(x=>{if(x.lastChecked===day||x.id==='trash'||day-x.acquiredDay<LOOT_AGE_LIMIT)return [x];let rotten=0;for(let i=0;i<x.qty;i++)if(rng()<Math.min(1,.30+.05*(day-x.acquiredDay-3)))rotten++;return [...(x.qty>rotten?[{...x,qty:x.qty-rotten,checked:true,lastChecked:day}]:[]),...(rotten?[{...x,id:'trash',name:'썩은 전리품',value:10,qty:rotten,checked:true,lastChecked:day}]:[])]})}
 export function dealerPrice(x,day,seed,level=0){return x.id==='trash'?10:Math.floor(x.value*(1+level*.04)*(x.id===preference(day,seed)?1.3:1))}
 export const lootCount=items=>items.reduce((n,x)=>n+x.qty,0)
+
+export function groupLoot(items=[]){const m=new Map();for(const x of items){const v=m.get(x.id);if(v){v.valueTotal+=x.value*x.qty;v.qty+=x.qty;v.acquiredDay=Math.min(v.acquiredDay,x.acquiredDay);v.value=Math.floor(v.valueTotal/v.qty)}else m.set(x.id,{...x,valueTotal:x.value*x.qty})}return [...m.values()]}

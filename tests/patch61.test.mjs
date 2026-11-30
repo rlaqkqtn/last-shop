@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {groupLoot,ageLoot} from '../src/loot.js';
+import {sellGroupedLoot} from '../src/transactions.js';
+import {oldStockValue,sellOldStock} from '../src/world53.js';
+import {regionalSaleFactor,initialSale,saleLimit} from '../src/negotiation.js';
+import {catalog} from '../src/items.js';
+import {readFileSync} from 'node:fs';
+const a={id:'horn',name:'뿔',value:100,qty:2,acquiredDay:1},b={...a,value:200,qty:3,acquiredDay:3};
+assert.equal(groupLoot([a,b]).length,1);assert.equal(groupLoot([a,b])[0].qty,5);assert.equal(groupLoot([a,b])[0].value,160);
+let s={lootItems:[a,b],gold:0,rating:4,day:3,patternSeed:1,haggle:0};let n=sellGroupedLoot(s,'horn',3,true,0);assert.equal(n.gold,400);assert.equal(n.lootItems[0].qty,2);assert.equal(n.rating,4);assert.equal(sellGroupedLoot(s,'horn',6,true,0),s);assert.equal(sellGroupedLoot(s,'horn',5,false,0).rating,3.85);assert.equal(ageLoot([a,b],4,()=>0).find(x=>x.id==='trash').qty,2);
+const item={...catalog.find(x=>x.id===3),stock:4};s={items:[item],region:1,gold:0,equipment:{weapon:3}};n=sellOldStock(s,3);assert.equal(n.gold,oldStockValue(item)*4);assert.equal(n.items[0].stock,0);assert.equal(n.equipment.weapon,undefined);
+assert.deepEqual([0,1,2,3].map(regionalSaleFactor),[1,1.25,1.5,2]);assert(initialSale(item,3)>initialSale(item,0));assert(saleLimit({region:3,gold:9999,max:100,left:100},item,4)>saleLimit({region:0,gold:9999,max:100,left:100},item,4));
+const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8'),cin=readFileSync(new URL('../src/Cinematics.jsx',import.meta.url),'utf8');assert(app.includes('archive-auto61')&&app.includes('archiveMode key={replayId}')&&app.includes('setGameVolume(volume/100)')&&app.includes('e.repeat&&!keys.current.has(k)'));assert(cin.includes('if(auto&&!done&&elapsed>=duration)')&&cin.includes('onClick={previous}'));console.log('PASS: grouped loot and aging, regional pricing, old-stock buyback, settings/playback and portal integration checks.');

@@ -16,3 +16,6 @@ export const pigAccess=s=>!!s.pigPizza
 export function feedPig(s,id,free=true){const x=s.items.find(v=>v.id===id);if(!food(x)||!regionAllows(x,1)||!x.stock||s.ended)return s;return {...s,pigPizza:s.pigPizza||x.icon==='icon-pizza',gold:s.gold+(free?0:x.price),rating:Math.min(5,s.rating+.1),soldCount:(s.soldCount||0)+Number(!free),items:s.items.map(v=>v.id===id?{...v,stock:v.stock-1}:v)}}
 export const returned=s=>{const w=weddingFor(s,0);return !!w?.departureSeen&&Number.isFinite(w.departureDay)&&s.day>=w.departureDay+1}
 export const rearChoice=s=>returned(s)&&(s.equipment?.weapon===14||s.items.some(x=>x.id===s.equipment?.weapon&&canEnchant(x)&&!['icon-shield','icon-armor'].includes(x.icon)))?(s.equipment.weapon===14?'bananaLast':'lineage'):null
+
+export const oldStockValue=x=>Math.floor(x.price*.6)
+export function sellOldStock(s,id){const x=s.items.find(v=>v.id===id);if(!x?.stock||s.ended||regionAllows(x,s.region))return s;return {...s,gold:s.gold+oldStockValue(x)*x.stock,items:s.items.map(v=>v.id===id?{...v,stock:0}:v),equipment:Object.fromEntries(Object.entries(s.equipment||{}).filter(([,v])=>v!==id))}}
