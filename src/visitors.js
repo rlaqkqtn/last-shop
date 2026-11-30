@@ -1,3 +1,4 @@
+import {food} from './world53.js'
 import {JOB_GOODS} from './jobDemand.js'
 export const VISITOR_SLOTS=[70,200,330]
 export const patiencePct=h=>Math.max(0,Math.min(100,Math.ceil(h.left/h.max*100)))
@@ -20,7 +21,7 @@ export const POOR_CHANCE=.18*.8
 export function countArrivals(s,arrivals){return {...s,dailyVisitors:(s.dailyVisitors||0)+arrivals.length,totalVisitors:(s.totalVisitors||0)+arrivals.length,seen:arrivals.reduce((seen,v)=>({...seen,[v.personality]:(seen[v.personality]||0)+1}),s.seen||{})}}
 
 export const isBanana=h=>h?.personality==='바나나'
-export const acceptsItem=(h,x)=>!!h&&!!x&&(h.poor||isBanana(h)||(h.preference===x.icon&&(!JOB_GOODS[h.job]||JOB_GOODS[h.job].includes(x.icon))&&(!h.preferenceElement||h.preferenceElement===x.element)))
+export const acceptsItem=(h,x)=>!!h&&!!x&&(h.pig?food(x):h.poor||isBanana(h)||(h.preference===x.icon&&(!JOB_GOODS[h.job]||JOB_GOODS[h.job].includes(x.icon))&&(!h.preferenceElement||h.preferenceElement===x.element)))
 export const bananaRatingBonus=x=>x.icon==='icon-banana'?.5:.3
 export const richGift=(h,x)=>!!h?.poor&&h.richRoll<Math.min(.65,.1+Math.max(0,x.price-120)*.0005)
 export function giftProtection(s,h,x){

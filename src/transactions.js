@@ -14,7 +14,7 @@ export function sellBatch(s,batch,qty,official,dealerIndex){
  const i=s.lootItems.indexOf(batch)
  if(s.ended||i<0||!Number.isSafeInteger(qty)||qty<1||qty>batch.qty)return s
  const value=official?(batch.id==='trash'?10:batch.value):dealerPrice(batch,s.day,s.patternSeed+dealerIndex,s.haggle)
- return {...s,gold:s.gold+value*qty,rating:official?s.rating:Math.max(0,s.rating-(0.1*qty)),lootItems:s.lootItems.flatMap((v,j)=>j!==i?[v]:v.qty>qty?[{...v,qty:v.qty-qty}]:[])}
+ return {...s,gold:s.gold+value*qty,rating:official?s.rating:Math.max(0,s.rating-.15),lootItems:s.lootItems.flatMap((v,j)=>j!==i?[v]:v.qty>qty?[{...v,qty:v.qty-qty}]:[])}
 }
 export function nextDayState(s,ageLoot,rng){
  if(s.ended||!s.dayResult||s.pendingOffers?.length||s.wedding&&!s.wedding.attended)return s

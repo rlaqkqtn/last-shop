@@ -20,7 +20,7 @@ GitHub 저장소 루트에 이 폴더의 내용 전체를 올린 뒤 Vercel에�
 창고 오른쪽 아래 뒷문에서 E → 별도 배송 마당 → 수령대 앞 E → 배송 받기. 컴퓨터 주문은 다음 날 도착하며, 수령 전까지 보관됩니다. 아래 출구 E로 창고에 복귀합니다. 낮과 밤 모두 방문 가능합니다.
 
 ## v0.39
-튜토리얼 모드: 자금 무한, 본편 저장과 분리, 이동/게시판/재고/판매/공략/야간 구매/정산 안내. 엔딩 아카이브는 메인 메뉴에서 항상 확인할 수 있습니다. 컴퓨터에서 해외여행표 15,000 G 구매 시 해외여행 엔딩이 열립니다.
+튜토리얼 모드: 자금 무한, 본편 저장과 분리, 이동/게시판/재고/판매/공략/야간 구매/정산 안내. 엔딩 아카이브는 메인 메뉴에서 항상 확인할 수 있습니다. 컴퓨터에서 해외여행표 50,000 G 구매 시 해외여행 엔딩이 열립니다.
 
 ## v0.40
 튜토리얼 완료 후 스토리·무한 모드 해금. 두 모드 저장을 분리하고 무한 모드에서는 30일 제한과 엔딩 루트를 제거합니다. 매일 적의 체력·공격력·방어력이 증가하며, 30일 이후 용사 능력치도 보정됩니다. 파산하면 해당 도전만 종료되고 최고 기록(공략일·승리·최고 보유 골드·판매량)은 유지됩니다. 기록은 브라우저 로컬 저장이며 온라인 랭킹은 아닙니다.
@@ -80,3 +80,42 @@ GitHub 저장소 루트에 이 폴더의 내용 전체를 올린 뒤 Vercel에�
 - 전자제품 도시: 건물 4곳, NPC 5명; 상위 지역 마을별 추가 시설 2곳과 NPC 4명. 기존 도트 스프라이트 재사용, 건물 충돌 판정과 E 대화 추가. 추가 시설은 배경/대화용이며 기존 전자제품 상점은 구매 가능.
 - 이미 발견한 선택형 엔딩은 애니메이션 생략 후 현재 회차 계속 영업 가능. 발견 기록과 결제 등 이미 진행된 거래는 유지. 30일 종료/파산/튜토리얼 등 필수 종료는 기존대로 유지. 아카이브 재생 가능.
 - `node tests/patch52.test.mjs`로 지도 충돌/이동/대화 및 반복 엔딩 분기 확인.
+
+### v0.53
+- Exact regional inventory, forge and used-goods filtering. Earlier inventory IDs and stock are retained; common consumables remain shared. Regional equipment names and customer preference labels now include the grade.
+- Regional wedding records; first-region taxi story remains independent. Later wedding has a demon-king officiant.
+- Black-market reputation loss: 3 percentage points per transaction, not per unit.
+- Ten walkable facility interiors; cafe costs 30 G for a five-minute 35% speed boost, computer has a 30% breakdown chance per opening, repair costs 150 G. Non-service interiors have dialogue or links to existing menus.
+- Second-region stone road, pig customers and pig-village food trade (pizza favor unlock); first-region banana court preserved. Two additional cartoon fantasy endings; rear story becomes available after the return day and requires a held item.
+- `node tests/patch53.test.mjs` plus all previous tests. Actual Vite build and browser play not verified in the offline environment.
+
+## v0.54 — 로봇 마을 / 거울 마을
+- 3·4번째 마을의 아래 출구에서 갈림길, 왼쪽 새 마을, 복귀 통로를 이용할 수 있습니다. 상위 지역 마왕성 정문 잠금은 기존 유지.
+- 로봇 마을: 성광 장비 주문 하루 한 건, 정가 125%, 정비 3건 후 선택형 엔딩.
+- 거울 마을: 순서를 뒤집는 퍼즐(하루 한 번 100 G), 성공 후 왕가 커스텀 장비 매입(정가 135%, 하루 한 건), 3회 성공 후 선택형 엔딩.
+- 이전 지역을 방문할 때는 대화만 가능하며 거래는 해당 지역에 상점을 둬야 합니다. 엔딩은 스토리 모드 전용. 기존 엔딩 25개 + 신규 2개 = 27개.
+- 배경 건물은 장식이며 새 주민 8명과 대표 2명은 대화 가능. 기존 캐릭터 이미지는 변경하지 않았습니다.
+- 검증: node tests/patch54.test.mjs 및 기존 자동 테스트, JS/JSX 문법 검사. Vite 실제 빌드/브라우저 미검증.
+
+## v0.55
+- 해외여행표 가격 50,000 G. 기존 구매 조건과 엔딩 유지.
+- `node tests/travel55.test.mjs`
+
+## v0.56
+- 중앙 도전과제 축하 화면과 도트 색종이 폭죽 (4초, 게임 진행 유지).
+- 첫 마을 포함 일반 주민 산책 및 대화, 짧은 소문/힌트. 판매 NPC는 기존 위치 유지.
+- 27개 엔딩 장면별 스토리보드, 바나나의 은혜 7장면 (마법 소품/연기 코미디), 아카이브 재생 동일.
+- 바나나의 성 엔딩 발견 시 새 캐릭터 생성에서 바나나 의상 영구 해금. 기존 바나나 이미지 재사용, 능력치 불변.
+
+## v0.57 캐릭터 메이커
+- 새 게임의 캐릭터 만들기 및 영업 중 HUD의 외형 편집에서 32×48 도트 편집 가능.
+- 앞/뒤/왼쪽/오른쪽 2프레임씩, 기본/웃음/화남/슬픔/당황/졸림 6표정. 방향별 복사, 반전, 실행 취소, 지우개, 터치 드래그.
+- 기존 PNG를 기반으로 한 6가지 기본 외형, 각 방향·표정의 6개 프리셋, 머리·옷 색상과 눈·입·장식 6개 부품 프리셋. 완성 외형 핫바 6개는 로컬에 영구 저장.
+- 기존 기본 캐릭터와 엔딩 해금 바나나 의상은 유지. 맵 이동, 거래 초상화, 전투, 엔딩 및 아카이브, 거울 주민에 적용. 마왕 갑옷 및 특수 의상은 기존 우선 순위 유지.
+- 기존 저장 체계 유지. Google 로그인, JSON 내보내기·불러오기, 서버 동기화는 추가하지 않음.
+- 검증: `node --test tests/*.test.mjs`. 브라우저에서 실제 터치·게임 진행 및 배포는 별도 확인 필요.
+
+## v0.58 엔딩 시네마
+- 기존 엔딩 사진의 캐릭터와 배경을 레이어별로 움직입니다. 장면별 입장/퇴장, 걷기 프레임, 축하, 표정, 조명, 소품 이동을 추가했습니다.
+- 엔딩 아카이브의 최종 사진은 그대로 유지합니다. 장면당 약 4초, 다음 장면 및 건너뛰기 유지.
+- v0.57 Windows 파일명 충돌 수정 포함. 기존 저장 방식 및 도트 원본 유지.

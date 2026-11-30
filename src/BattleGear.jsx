@@ -24,6 +24,6 @@ export function BattleModel({item,designs,shield=false}){
  {icon==='icon-book'&&<><path d="M2 6L14 8L16 6L18 8L30 6V25L18 28L16 26L14 28L2 25Z" fill={shade}/><path d="M4 8L14 10V25L4 22Z M18 10L28 8V22L18 25Z" fill={metal}/><path d="M7 12L12 13M7 16L12 17M20 13L25 12M20 17L25 16" stroke={light} strokeWidth="2"/></>}
  {icon==='icon-shuriken'&&<><path d="M16 1L20 11L31 16L20 20L16 31L12 20L1 16L12 12Z" fill={metal}/><path d="M16 5V14L5 16L14 18L16 27V18L27 16L18 14Z" fill={light} stroke="none"/><rect x="14" y="14" width="4" height="4" fill={shade}/></>}
  {icon==='icon-talisman'&&<><path d="M9 2H24V25L19 30L9 25Z" fill={metal}/><path d="M12 5H21V23H12Z" fill={light}/><path d="M16 8V21M13 12H20M13 17H20" stroke={shade} strokeWidth="2"/><path d="M9 2H24V5H9Z" fill={trim}/></>}
- {icon==='icon-mace'&&<><path d="M4 30L1 27L19 9L23 13Z" fill="#896343"/><path d="M16 4L20 1L23 4L29 2L28 8L32 12L27 15L28 21L22 19L18 22L15 17L10 16L12 11L10 6Z" fill={metal}/><path d="M17 7H25V13H17Z" fill={light}/><path d="M19 14H26V17H19Z" fill={shade}/></>}
+ {icon==='icon-banana'&&<path d='M6 5H10V12L16 21H22L27 15H30V22L23 29H13L5 21L2 10Z' fill='#f5d455' stroke='#9b7437'/>}{icon==='icon-mace'&&<><path d="M4 30L1 27L19 9L23 13Z" fill="#896343"/><path d="M16 4L20 1L23 4L29 2L28 8L32 12L27 15L28 21L22 19L18 22L15 17L10 16L12 11L10 6Z" fill={metal}/><path d="M17 7H25V13H17Z" fill={light}/><path d="M19 14H26V17H19Z" fill={shade}/></>}
  </g></svg>
 }

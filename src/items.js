@@ -19,7 +19,7 @@ export const rentFor = (day,region=0) => ([150,300,500,800][region]||150)
 
 const weaponTiers = Array.from({length:5}, (_,i)=>i+2).flatMap(t=>[
   {id:100+t*2,name:['','','은빛 검','룬의 검','용기사의 검','성광의 검','왕가의 검'][t],type:'equipment',icon:'icon-sword',price:240+100*(t-1),cost:160+55*(t-1),stock:0,tier:t,atk:42+12*(t-1),desc:'상위 세대 공략용 강화 무기.'},
-  {id:101+t*2,name:['','','은빛 갑옷','룬 갑옷','용기사 갑옷','성광 갑옷','왕가의 갑옷'][t],type:'equipment',icon:'icon-armor',price:190+85*(t-1),cost:130+45*(t-1),stock:0,tier:t,def:9+4*(t-1),atk:27+5*(t-1),desc:'상위 세대 공략용 강화 방어구.'}
+  {id:101+t*2,name:['','','은빛 갑옷','룬 갑옷','용기사의 갑옷','성광의 갑옷','왕가의 갑옷'][t],type:'equipment',icon:'icon-armor',price:190+85*(t-1),cost:130+45*(t-1),stock:0,tier:t,def:9+4*(t-1),atk:27+5*(t-1),desc:'상위 세대 공략용 강화 방어구.'}
 ])
 
 const scaledExtras = [
@@ -32,7 +32,7 @@ const scaledExtras = [
   ['바나나','icon-banana',14,40,22],
 ].flatMap(([label,icon,baseId,addPrice,atkBase])=>Array.from({length:5},(_,idx)=>{
   const tier=idx+2
-  return {id:3000+baseId*10+tier,name:['','',`은빛 ${label}`,`룬 ${label}`,`용기사 ${label}`,`성광 ${label}`,`왕가의 ${label}`][tier],type:'equipment',icon,price:(itemsData.find(x=>x.id===baseId)?.price||100)+addPrice*(tier-1),cost:(itemsData.find(x=>x.id===baseId)?.cost||70)+Math.round(addPrice*.55)*(tier-1),stock:0,tier,atk:atkBase+8*(tier-1),desc:`${label} 계열의 상위 장비.`}
+  return {id:3000+baseId*10+tier,name:['','',`은빛 ${label}`,`룬 ${label}`,`용기사의 ${label}`,`성광의 ${label}`,`왕가의 ${label}`][tier],type:'equipment',icon,price:(itemsData.find(x=>x.id===baseId)?.price||100)+addPrice*(tier-1),cost:(itemsData.find(x=>x.id===baseId)?.cost||70)+Math.round(addPrice*.55)*(tier-1),stock:0,tier,atk:atkBase+8*(tier-1),desc:`${label} 계열의 상위 장비.`}
 }))
 
 export const catalog = [...itemsData, ...weaponTiers, ...scaledExtras]
@@ -40,7 +40,7 @@ export const catalog = [...itemsData, ...weaponTiers, ...scaledExtras]
 const baseWeapons=catalog.filter(x=>x.icon==='icon-sword'&&x.id!==1)
 for(const x of baseWeapons)for(const [i,e,n] of [[1,'fire','화염'],[2,'lightning','번개']])catalog.push({...x,id:10000+x.id*10+i,baseId:x.id,element:e,name:n+' '+x.name,stock:0,price:x.price+70,cost:x.cost+40,atk:(x.atk||34)+8,desc:n+' 속성 강화 무기'})
 
-for(let t=2;t<=6;t++)for(const [j,base] of [[0,itemsData[3]],[1,itemsData[4]],[2,itemsData[5]]])catalog.push({...base,id:200+t*10+j,tier:t,name:['','','은빛','룬','용기사','성광','왕가'][t]+' '+base.name,stock:0,price:base.price+55*(t-1),cost:base.cost+30*(t-1),...(j===0?{def:9+4*(t-1)}:{atk:27+4*(t-1)}),desc:base.desc})
+for(let t=2;t<=6;t++)for(const [j,base] of [[0,itemsData[3]],[1,itemsData[4]],[2,itemsData[5]]])catalog.push({...base,id:200+t*10+j,tier:t,name:['','','은빛','룬','용기사의','성광의','왕가의'][t]+' '+base.name,stock:0,price:base.price+55*(t-1),cost:base.cost+30*(t-1),...(j===0?{def:9+4*(t-1)}:{atk:27+4*(t-1)}),desc:base.desc})
 
 // Stable families keep existing save IDs and allow any grade/element combination.
 const familyFor=x=>x.icon==='icon-sword'?3:x.icon==='icon-armor'?2:x.icon==='icon-shield'?4:itemsData.find(v=>v.icon===x.icon)?.id||x.id

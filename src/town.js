@@ -8,7 +8,7 @@ export function memberFor(hero,gear={}){
  return banana?{...base,hp:180,max:180,atk:Math.max(55,base.atk+22),def:Math.max(12,base.def+8),innate:true,utility:false}:{...base,atk:base.atk+atk,def:base.def+def}
 }
 export function rollWedding(s,rng=Math.random){
- if(!s.firstBossCleared||s.wedding||s.partner?.status==='preparing'||s.partner?.status==='rivalWon'||s.weddingRollDay===s.day||s.ended)return s
+ if(!s.firstBossCleared||s.wedding||((s.region||0)===0&&(s.partner?.status==='preparing'||s.partner?.status==='rivalWon'))||s.weddingRollDay===s.day||s.ended)return s
  return {...s,weddingRollDay:s.day,wedding:rng()<WEDDING_CHANCE?{day:s.day,region:s.region||0,attended:false,argumentDay:null,departureSeen:false,lastCheck:null}:null}
 }
 export function attendWedding(s){
@@ -16,7 +16,7 @@ export function attendWedding(s){
  const gift=Math.min(50,Math.max(0,s.gold));return {...s,gold:s.gold-gift,rating:Math.min(5,s.rating+.5),wedding:{...s.wedding,attended:true,gift}}
 }
 export function visitCouple(s,rng=Math.random){
- const w=s.wedding;if(!s.dayResult||!w?.attended||w.day>=s.day||w.departureSeen||s.ended)return s
+ const w=s.wedding;if((w?.region??0)!==0||!s.dayResult||!w?.attended||w.day>=s.day||w.departureSeen||s.ended)return s
  if(w.argumentDay!=null)return s
  if(w.argumentDay!=null||w.lastCheck===s.day)return s
  return {...s,wedding:{...w,lastCheck:s.day,argumentDay:rng()<.5?s.day:null}}
