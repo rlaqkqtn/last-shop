@@ -29,7 +29,8 @@ export const ENDINGS=[
  ['guarded','출입 금지','돌로 포장된 길.','상인은 마왕성 경비 시스템에 의해 도전을 끝냈다. 다음에는 장비를 챙기자.'],
  ['bananaLast','바나나, 그의 마지막 유언이었다.','노란 물건.','왕좌 앞에서 바나나를 내밀었다. 마왕의 시대는 끝났고 마지막 말은 바나나였다.'],
  ['robotCEO','무한 고객 센터','재부팅.','로봇 마을의 공식 정비 상인이 되었다. 매일 같은 문의가 1,024통씩 들어온다.'],
- ['mirrorShop','상점주인이 둘?!','반대편.','거울 속 상인이 상점을 맡았다. 원본은 휴가를 떠났지만 장부에는 휴가비가 두 번 적혔다.'] ]
+ ['mirrorShop','상점주인이 둘?!','반대편.','거울 속 상인이 상점을 맡았다. 원본은 휴가를 떠났지만 장부에는 휴가비가 두 번 적혔다.'],
+ ['debugCheat','게임 핵 사용자','이진수의 비밀.','가상의 게임 관리자가 비정상 주문을 발견했다. 상인의 영업이 종료되었다.'] ]
 export const endingId=s=>s.endingId||(s.demonEnding?'demon':s.bankrupt||s.gold<0?'bankrupt':s.losses===0&&s.rating>=3?'good':'bad')
 export const finishEnding=(s,id)=>s.ended||s.endless?s:{...s,ended:true,endingId:id}
 export const gearSlot=x=>!x?null:x.icon==='icon-banana'?'weapon':x.icon==='icon-shield'?'shield':x.icon==='icon-armor'?'armor':['icon-sword','icon-staff','icon-book','icon-shuriken','icon-talisman','icon-mace'].includes(x.icon)?'weapon':null

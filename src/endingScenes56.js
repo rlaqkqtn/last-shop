@@ -10,6 +10,7 @@ export const BANANA_SCENES=[
  beat('banana','새로운 영업','손님: 바나나. 상인: ...어서 오세요.',['merchant','banana','banana'],'open')];
 const b=(theme,caption,line,actors=['merchant'],prop='')=>beat(theme,caption,line,actors,prop);
 export const ENDING_SCENES={
+ debugCheat:[b('shop','주문 실행','SYSTEM: 배송 요청을 처리합니다.',['merchant'],'paper'),b('shop','시스템 경고','관리자: 이 주문은 어디서 왔죠?',['merchant','hero'],'glitch'),b('empty','게임 핵 사용자','관리자: 이번 영업은 여기까지입니다.',['merchant'],'close')],
  bananaFree:BANANA_SCENES,
  bananaLost:[b('castle','왕좌 앞','바나나 군주: 바나나 빔!',['merchant','banana'],'beam'),b('castle','잠깐의 정적','상인의 모습이 노랗게 변한다.',['banana','banana'],'spark'),b('banana','신규 주민 등록','직업: 바나나.',['banana','banana'],'open')],
  good:[b('shop','마지막 영업일','용사들이 상점으로 찾아왔다.',['hero','merchant'],'enter'),b('shop','축하합니다','왕국에서 감사장을 전달했다.',['merchant','hero'],'award'),b('shop','전설의 상점','오늘도 손님이 줄을 선다.',['merchant','hero','banana'],'open')],
