@@ -376,9 +376,9 @@ export default function App() {
   const repeatedEnding=endingVisit?.id===eid&&endingVisit.repeat;
   function resumeRepeatedEnding(){if(!mayContinueEnding(state,eid,repeatedEnding))return;setData(s=>continueEnding(s,eid,repeatedEnding));setEndingSeen(null);setEndingVisit(null);setBattle(null);setModal('');setVisitRegion(null);setCastleRear(false);setRoom('shop');setPlayer({x:200,y:118,dir:'front',frame:0});keys.current.clear();resultLock.current=false;dayLock.current=false;announce('이미 발견한 엔딩 · 영업을 계속합니다.')}
   useEffect(()=>{if(tutorial)return;const ids=earned(screen==='shop'&&data?data:{},archive,ENDINGS,badges);if(!ids.length)return;const next={...badges,...Object.fromEntries(ids.map(id=>[id,{day:data?.day||0}]))};setBadges(next);try{localStorage.setItem('lastshop_achievements',JSON.stringify(next))}catch{}setAchievementToast(old=>[...old,...ids])},[data,archive,badges,tutorial,screen]);
-  useEffect(()=>{if(!achievementToast.length)return;const t=setTimeout(()=>setAchievementToast(q=>q.slice(1)),6000);return()=>clearTimeout(t)},[achievementToast]);
+  useEffect(()=>{if(!achievementToast.length||dawn||state.rescueEvent||unlockNotice)return;const t=setTimeout(()=>setAchievementToast(q=>q.slice(1)),6000);return()=>clearTimeout(t)},[achievementToast,dawn,state.rescueEvent,unlockNotice]);
   useEffect(()=>{try{localStorage.setItem('lastshop_decor',JSON.stringify(decor))}catch{}},[decor]);
-  useEffect(()=>{if(achievementToast[0]&&battleSound)playAchievementSound()},[achievementToast[0],battleSound]);
+  useEffect(()=>{if(achievementToast[0]&&battleSound&&!dawn&&!state.rescueEvent&&!unlockNotice)playAchievementSound()},[achievementToast[0],battleSound,dawn,state.rescueEvent,unlockNotice]);
   function recordStory(id){setArchive(a=>{if(a[id])return a;const next={...a,[id]:{day:state.day,playerName:state.playerName,shopName:state.shopName,appearance:state.appearance,region:state.region,photo:id}};try{localStorage.setItem('lastshop_archive',JSON.stringify(next))}catch{}return next})}
   useEffect(()=>{if(screen==='shop'&&data?.partner?.status==='preparing'&&!partnerActive(data)){setData(expirePartner);announce('용사: 나 혼자 가겠어! · 이후 소식이 끊겼다.')}},[screen,data?.day,data?.partner?.status]);
   useEffect(()=>{if(screen!=='shop'||!data?.ended){setEndingSeen(null);setReplayRepeated(false)}},[data?.ended,screen]);
@@ -395,7 +395,7 @@ export default function App() {
     const began=Date.now();let shown=false
     const timer=setInterval(()=>{
       const elapsed=Date.now()-began;setRescueElapsed(elapsed)
-      if(elapsed>=1500&&!shown){shown=true;announce(`자리세 ${rescueEvent.amount} G 대신 납부 · 보유 골드 유지`);setNote('은혜를 기억한 손님이 자리세를 대신 내주었습니다.')}
+      if(elapsed>=1500&&!shown){shown=true;setNote('은혜를 기억한 손님이 자리세를 대신 내주었습니다.')}
       if(elapsed>=5200){clearInterval(timer);setData(s=>s.rescueEvent===rescueEvent?{...s,rescueEvent:null}:s)}
     },80)
     return ()=>clearInterval(timer)
@@ -445,7 +445,7 @@ export default function App() {
   const mapH=room==='town'?TOWN_H:largeRoom?MARKET_H:room==='warehouse'?210:280
   const tomorrow=bossFor(endless?state.day+1:Math.min(30,state.day+1),state.patternSeed,endless,state.region)
   useEffect(()=>{const prev=unlockPrev.current;unlockPrev.current={day:state.day,region:state.region,mode,screen,tutorial};if(screen!=='shop'||tutorial||state.ended||!prev||prev.screen!=='shop'||prev.mode!==mode||prev.tutorial||state.day!==prev.day+1)return;const newItems=officialGoods(state.day,state.region,false).filter(x=>!unlocked(x,prev.day,prev.region)&&!(x.id===13&&state.pizzaUnlocked));if(newItems.length)setUnlockNotice(newItems)},[state.day,state.region,mode,screen,tutorial,state.ended])
-  useEffect(()=>{if(!unlockNotice||dawn)return;const t=setTimeout(()=>setUnlockNotice(null),4400);return()=>clearTimeout(t)},[unlockNotice,dawn])
+  useEffect(()=>{if(!unlockNotice||dawn||rescuing)return;const t=setTimeout(()=>setUnlockNotice(null),4400);return()=>clearTimeout(t)},[unlockNotice,dawn,rescuing])
   const forgeSlots=forgeInventory(state.items,state.day,state.region||0,state.secretRoute==='hungry')
   const designable=forgeSlots.filter(x=>x.stock>0&&!x.locked)
   const designItem=designable.find(x=>x.id===designId)||designable[0]
@@ -1229,8 +1229,8 @@ export default function App() {
         </div>
       )}
 
-      {unlockNotice&&!dawn&&screen==='shop'&&<div className='unlock-toast frame' role='status'><h2>새로운 상품 해금!</h2><small>DAY {state.day}</small><div>{unlockNotice.map(x=><span key={x.id}><Icon item={x}/>{x.name}</span>)}</div></div>}
-      {achievementToast.length>0&&<AchievementCelebration key={achievementToast[0]} id={achievementToast[0]} title={ACHIEVEMENTS.find(a=>a[0]===achievementToast[0])?.[1]}/>}{toast&&<div key={toast.id} className='event-toast frame' role='status'>{toast.message}</div>}
+      {unlockNotice&&!dawn&&!rescuing&&screen==='shop'&&<div className='unlock-toast frame' role='status'><h2>새로운 상품 해금!</h2><small>DAY {state.day}</small><div>{unlockNotice.map(x=><span key={x.id}><Icon item={x}/>{x.name}</span>)}</div></div>}
+      {achievementToast.length>0&&!dawn&&!rescuing&&!unlockNotice&&<AchievementCelebration key={achievementToast[0]} id={achievementToast[0]} title={ACHIEVEMENTS.find(a=>a[0]===achievementToast[0])?.[1]}/>}{toast&&!rescuing&&<div key={toast.id} className='event-toast frame' role='status'>{toast.message}</div>}
     </main>
   )
 }
