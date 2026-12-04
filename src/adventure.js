@@ -30,7 +30,11 @@ export const ENDINGS=[
  ['bananaLast','바나나, 그의 마지막 유언이었다.','노란 물건.','왕좌 앞에서 바나나를 내밀었다. 마왕의 시대는 끝났고 마지막 말은 바나나였다.'],
  ['robotCEO','무한 고객 센터','재부팅.','로봇 마을의 공식 정비 상인이 되었다. 매일 같은 문의가 1,024통씩 들어온다.'],
  ['mirrorShop','상점주인이 둘?!','반대편.','거울 속 상인이 상점을 맡았다. 원본은 휴가를 떠났지만 장부에는 휴가비가 두 번 적혔다.'],
- ['debugCheat','게임 핵 사용자','이진수의 비밀.','가상의 게임 관리자가 비정상 주문을 발견했다. 상인의 영업이 종료되었다.'] ]
+ ['debugCheat','게임 핵 사용자','이진수의 비밀.','가상의 게임 관리자가 비정상 주문을 발견했다. 상인의 영업이 종료되었다.'],
+ ['greatDemon','새로운 대마왕','숨겨진 계승','최초의 대마왕에게서 방법을 듣고 노파의 도움을 받아 새로운 대마왕이 되었다.'],
+ ['warKingdom','왕국의 승리','30일차 대전쟁','왕국이 전쟁에서 승리했다. 세계수와 종족들의 미래는 새로운 갈림길에 놓였다.'],
+ ['warDemon','마왕 세력의 승리','30일차 대전쟁','마왕 세력이 전쟁에서 승리했다. 세계수를 지킬 새로운 기회가 찾아왔다.'],
+]
 export const endingId=s=>s.endingId||(s.demonEnding?'demon':s.bankrupt||s.gold<0?'bankrupt':s.losses===0&&s.rating>=3?'good':'bad')
 export const finishEnding=(s,id)=>s.ended||s.endless?s:{...s,ended:true,endingId:id}
 export const gearSlot=x=>!x?null:x.icon==='icon-banana'?'weapon':x.icon==='icon-shield'?'shield':x.icon==='icon-armor'?'armor':['icon-sword','icon-staff','icon-book','icon-shuriken','icon-talisman','icon-mace'].includes(x.icon)?'weapon':null

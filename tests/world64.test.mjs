@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {PLACES,EDGES,world,newWorld,isRest,nightWanted,nightOpen,nightDue,canExplore,changeWorld,flag,edgeOpen,reachable,travel,gateTool,relocate,chooseFaction,learnForge,saleWorld,prepareWar,warStep} from '../src/world64.js';
+import {catalog} from '../src/items.js';
+import {wear,ENDINGS} from '../src/adventure.js';
+import {canUseAltar} from '../src/secretRoute.js';
+import {ENDING_SCENES} from '../src/endingScenes56.js';
+const base={day:5,gold:5000,items:catalog.map(i=>({...i})),equipment:{},world64:newWorld()};
+assert.deepEqual(Object.values(PLACES).map(p=>[p.x,p.y]),[[0,9],[0,5],[0,0],[3,8],[6,7],[3,4],[8,6],[5,2],[7,1],[10,2],[9,4],[3,1]]);
+assert(!EDGES.some(e=>[e.a,e.b].includes('home')&&[e.a,e.b].includes('apple')));
+assert(!edgeOpen(base,EDGES.find(e=>e.type==='broken')));
+assert(!reachable(base,'tree'));assert(!reachable(base,'move2'));assert(reachable(base,'move1'));assert(reachable(base,'witch'));
+assert(!gateTool(base,'forest'));assert(gateTool(wear(base,3),'forest'));
+const rune=EDGES.find(e=>e.gate==='rune');assert(!edgeOpen(base,rune));assert(edgeOpen(flag(base,'rune'),rune));
+let s=travel(base,'move1');s=relocate(s,'move1');assert.equal(world(s).home,'move1');assert.equal(s.gold,3800);assert.equal(world(s).moveDay,5);assert.equal(relocate(s,'move1'),s);s=travel(s,'pig');assert.equal(chooseFaction(s,'kingdom'),s);s=chooseFaction({...s,day:6},'kingdom');assert.equal(world(s).faction,'kingdom');s=travel(s,'kingdom');assert.equal(world(learnForge(s)).forge,'kingdom');assert.equal(learnForge(changeWorld(s,{location:'apple'})).world64.forge,null);
+let d=flag(base,'rune');d=relocate(travel(d,'move2'),'move2');d=travel({...d,day:6},'banana');d=chooseFaction(d,'demon');assert.equal(world(d).faction,'demon');d=travel(travel(travel(d,'move2'),'tree'),'apple');assert.equal(world(learnForge(d)).forge,'apple');
+let a=travel(base,'witch');assert(!reachable(a,'city'));a=flag(a,'portal');a=travel(a,'city');assert(reachable(a,'pig'));assert(reachable(a,'apple'));assert(!reachable(a,'home'));assert(!edgeOpen(a,EDGES.find(e=>e.type==='old')));assert(edgeOpen(flag(a,'oldRoad'),EDGES.find(e=>e.type==='old')));
+assert.deepEqual(Array.from({length:14},(_,i)=>isRest(i+1)),[false,false,false,false,true,true,true,false,false,false,false,true,true,true]);
+let n=changeWorld({...base,day:8,dayResult:'win'},{choice:'both'});assert(nightWanted(n));assert(nightDue(n));assert(!canExplore(n));n=changeWorld(n,{nightDay:8});assert(nightOpen(n));n=changeWorld(n,{nightClosed:8});assert(!nightOpen(n));assert(canExplore(n));assert(canExplore(base));assert(!canExplore({...base,day:4,dayResult:'win'}));
+let k=changeWorld({...base,day:30},{heroSales:10});k=prepareWar(k);assert.equal(world(k).war.winner,'kingdom');assert.equal(world(k).war.sites.at(-1),'castle');assert.equal(prepareWar(k),k);for(let i=0;i<5;i++)k=warStep(k);assert(world(k).war.done);
+let m=changeWorld({...base,day:30},{monsterSales:15});m=prepareWar(flag(m,'futureDemon'));assert.equal(world(m).war.winner,'demon');assert.equal(world(m).war.sites.at(-1),'kingdom');assert.equal(world(saleWorld(base,true)).monsterSales,1);assert.equal(world(saleWorld(base,false)).heroSales,1);
+assert(canUseAltar(flag({...base,secretRoute:'open',demonRecipeKnown:true},'witchMethod')));assert(!canUseAltar({...base,secretRoute:'open',demonRecipeKnown:true}));for(const id of ['warKingdom','warDemon','greatDemon']){assert(ENDINGS.some(e=>e[0]===id));assert(ENDING_SCENES[id].length>=3)}
+console.log('PASS: 12 fixed locations, blocked route, portals, equipment gates, relocation, next-day factions, forge, 4/3 weekly calendar, night shifts, war branches, hidden altar and ending archive.');

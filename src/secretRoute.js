@@ -5,7 +5,7 @@ export function firstBossClearedFromSave(s){
  return s.day>=7&&(s.day===7?s.dayResult==='win':Number(s.bossWins)>0)
 }
 export const canMeetOldWoman=s=>!s.ended&&s.firstBossCleared===true&&s.day>=5&&(s.region||0)===0&&s.secretRoute!=='closed'
-export const canUseAltar=s=>!s.endless&&canMeetOldWoman(s)&&s.secretRoute==='open'&&s.demonRecipeKnown===true
+export const canUseAltar=s=>!s.endless&&!s.ended&&(canMeetOldWoman(s)||s.world64?.flags?.witchMethod)&&s.secretRoute==='open'&&s.demonRecipeKnown===true
 export function reportOldWoman(s){
  if(!canMeetOldWoman(s)||!['new','hungry'].includes(s.secretRoute))return s
  return {...s,secretRoute:'closed',gold:s.gold+350,oldTalkDay:null}

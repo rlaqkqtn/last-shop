@@ -10,6 +10,9 @@ export const BANANA_SCENES=[
  beat('banana','새로운 영업','손님: 바나나. 상인: ...어서 오세요.',['merchant','banana','banana'],'open')];
 const b=(theme,caption,line,actors=['merchant'],prop='')=>beat(theme,caption,line,actors,prop);
 export const ENDING_SCENES={
+ greatDemon:[b('castle','묘지에서의 약속','대마왕의 영혼이 방법을 알려 주었다.',['merchant'],'spark'),b('road','노파의 도움','상인은 오래된 계승의 방법을 따랐다.',['merchant'],'paper'),b('castle','새로운 대마왕','새로운 시대가 시작된다.',['merchant'],'crown')],
+ warKingdom:[b('road','대전쟁','각 마을에서 전투의 결과가 전해진다.',['merchant'],'paper'),b('castle','왕국의 승리','마왕성에 마지막 소식이 도착했다.',['merchant'],'fade'),b('shop','마지막 상점','상인은 30일의 장부를 펼쳤다.',['merchant'],'paper')],
+ warDemon:[b('road','대전쟁','각 마을에서 전투의 결과가 전해진다.',['merchant'],'paper'),b('castle','마왕 세력의 승리','왕국의 궁전에서 마지막 소식이 도착했다.',['merchant'],'fade'),b('shop','마지막 상점','상인은 30일의 장부를 펼쳤다.',['merchant'],'paper')],
  debugCheat:[b('shop','주문 실행','SYSTEM: 배송 요청을 처리합니다.',['merchant'],'paper'),b('shop','시스템 경고','관리자: 이 주문은 어디서 왔죠?',['merchant','hero'],'glitch'),b('empty','게임 핵 사용자','관리자: 이번 영업은 여기까지입니다.',['merchant'],'close')],
  bananaFree:BANANA_SCENES,
  bananaLost:[b('castle','왕좌 앞','바나나 군주: 바나나 빔!',['merchant','banana'],'beam'),b('castle','잠깐의 정적','상인의 모습이 노랗게 변한다.',['banana','banana'],'spark'),b('banana','신규 주민 등록','직업: 바나나.',['banana','banana'],'open')],

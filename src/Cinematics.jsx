@@ -11,6 +11,7 @@ const configs={
 configs.guarded=['castle','출입 금지','경비 시스템: 장비를 착용하고 다시 방문하세요.','merchant','boss'];configs.bananaLast=['castle','바나나.','왕좌에서 마지막으로 들린 한마디. 바나나.','merchant','banana'];
 configs.robotCEO=['shop','무한 고객 센터','로봇: 전원을 껐다 켜 보셨습니까?','merchant','robot','robot'];configs.mirrorShop=['shop','상점주인이 둘?!','둘 중 누가 진짜인지는 장부만 알고 있다.','merchant','merchant'];
 configs.debugCheat=['shop','게임 핵 사용자','관리자: 정상적인 영업을 부탁드립니다.','merchant'];
+configs.warKingdom=['castle','왕국의 승리','세계의 미래는 새로운 갈림길에 놓였다.','merchant'];configs.warDemon=['castle','마왕 세력의 승리','세계수를 지킬 기회가 찾아왔다.','merchant'];configs.greatDemon=['castle','새로운 대마왕','새로운 시대가 시작된다.','merchant'];
 const sprite=(role,s={})=>({merchant:avatarAsset(s.appearance),gold:avatarAsset(s.appearance),hero:'hero-0-0-0',banana:'hero-11-0-0',boss:'boss-1-fire',princess:'demon-princess',child:'demon-child',taxi:'taxi',fridge:'fridge'}[role]||'merchant-front-0')
 // Animate existing artwork, not the archive snapshot. Each beat remounts its own clock.
 function SceneActor({role,snapshot,beat,animated,index}){
