@@ -180,3 +180,18 @@ GitHub 저장소 루트에 이 폴더의 내용 전체를 올린 뒤 Vercel에�
 - 제2마을 컴퓨터 애호가: 컴퓨터 1500G, 코드표 300G, 수리 150G. 기존 루트 유지.
 - 컴퓨터 보유, 상호작용 P 설정 후 빈 공간 또는 컴퓨터 앞 P: 가상 디버그 콘솔. 일반 상호작용 우선. 코드표 구매 후 정확한 코드 주문, 정상 배송 다음 날 1개, 유효 주문마다 10% 엔딩 28. 일반 컴퓨터 메뉴에서 전화기 1200G 구매.
 - 자동 테스트 12개 및 JS/JSX 구문 검사 통과. 실제 브라우저와 Vite 빌드는 미검증.
+
+### v0.64.1 hotfix
+- Initial funds 2500G. Before forge training, story visitors do not demand elemental items.
+- Relocation no longer depends on legacy wedding attendance. Map displays eligibility and connected routes to both relocation sites. Existing saved gold remains unchanged.
+- Node tests and syntax checks passed; browser build not tested here.
+
+## v0.64.2 월드맵 이동 및 입장 제한
+- 스토리 모드 실제 이동 화면: 카메라가 상인을 따라가는 도트 스타일 월드맵. WASD/방향키를 누르면 개방된 길을 따라 걸으며, 연결된 길 버튼도 사용할 수 있다. E로 현재 장소의 입구와 상호작용한다.
+- 미니맵은 위치와 도로를 표시하는 보기 전용 지도다. 지도 클릭 이동을 제거했다.
+- 휴식일 또는 영업 종료 후에는 첫 이사 전에도 외출할 수 있다. 왕국, 돼지/당근/바나나/사과 마을, 마왕성, 세계수, 신도시는 첫 이사 전 입장 불가: '명성이 부족합니다. 첫 이사를 완료한 뒤 입장할 수 있습니다.' 별도 명성 수치가 아닌 첫 이사 완료 여부를 기준으로 한다.
+- 이사 후보, 초기 상점, 노파의 숲은 예외. 기존 상점 운영에 필요한 상회와 시장은 유지. 기존 특수길 잠금 및 파괴된 길은 유지한다.
+- 입장 후에는 간단한 지역별 도트 내부 맵에서 주민에게 접근해 E로 대화한다. 지역별 미술은 기본형이며 개별 건물 상세 내부와 NPC 이동은 아직 미구현이다.
+- 왕국/마왕 선택 버튼은 같은 조건 함수로 제어하여 선택 후 중복 선택할 수 없게 했다. 기존 진영에 해당하는 선택 확정 안내를 표시한다.
+- 2,500G 초기 자금 및 1,200G 이사 비용 유지. v0.64.1 모루 해금 전 속성 요구 방지 유지.
+- 검증: Node 테스트 파일 16개, JS/JSX 파싱 검사. npm registry DNS(EAI_AGAIN) 오류로 Vite 실제 빌드 및 브라우저 플레이는 미검증.

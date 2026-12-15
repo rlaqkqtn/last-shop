@@ -19,15 +19,27 @@ export function edgeOpen(s,e){if(e.type==='broken')return false;if(e.type==='old
 export function edgeFrom(s,to){const at=world(s).location;return EDGES.filter(e=>e.a===at&&e.b===to||e.b===at&&e.a===to)}
 export function reachable(s,to){return edgeFrom(s,to).some(e=>edgeOpen(s,e))}
 export function travel(s,to){return reachable(s,to)?changeWorld(s,{location:to}):s}
-export const canExplore=s=>s.day>=5&&(isRest(s.day)||!!s.dayResult&&!s.pendingOffers?.length&&(!nightWanted(s)||world(s).nightClosed===s.day));
+export const canExplore=s=>(isRest(s.day)||!!s.dayResult&&!s.pendingOffers?.length&&(!nightWanted(s)||world(s).nightClosed===s.day));
 export const nightWanted=s=>s.day>=5&&!isRest(s.day)&&world(s).choice==='both';
 export const nightOpen=s=>nightWanted(s)&&world(s).nightDay===s.day&&world(s).nightClosed!==s.day;
 export const nightDue=s=>nightWanted(s)&&world(s).nightClosed!==s.day;
 export function saleWorld(s,monster){const w=world(s),k=monster?'monsterSales':'heroSales';return changeWorld(s,{[k]:w[k]+1})}
-export function chooseFaction(s,side){const w=world(s);if(w.faction!=='neutral'||s.day<=(w.moveDay||0)||!['kingdom','demon'].includes(side)||w.location!==(side==='kingdom'?'pig':'banana')||w.home!==(side==='kingdom'?'move1':'move2'))return s;return changeWorld(s,{faction:side,log:[...w.log,side==='kingdom'?'왕국과 협력을 약속했다.':'마왕 세력과 협력을 약속했다.']})}
+export function chooseFaction(s,side){const w=world(s);if(!factionChoice(s,side))return s;return changeWorld(s,{faction:side,log:[...w.log,side==='kingdom'?'왕국과 협력을 약속했다.':'마왕 세력과 협력을 약속했다.']})}
+// Walking to an entrance is independent of permission to enter the village.
+export const VILLAGES=new Set(['kingdom','pig','carrot','banana','apple','castle','tree','city']);
+export const entryReason=(s,to=world(s).location)=>!PLACES[to]?'존재하지 않는 장소입니다.':VILLAGES.has(to)&&world(s).home==='home'?'명성이 부족합니다. 첫 이사를 완료한 뒤 입장할 수 있습니다.':'';
+export const canEnter=(s,to=world(s).location)=>!entryReason(s,to);
+export const factionChoice=(s,side)=>{const w=world(s);return canEnter(s)&&w.faction==='neutral'&&s.day>(w.moveDay||0)&&['kingdom','demon'].includes(side)&&w.location===(side==='kingdom'?'pig':'banana')&&w.home===(side==='kingdom'?'move1':'move2');};
 export const MOVE_COST={move1:1200,move2:1200};
-export function relocate(s,to){const w=world(s),cost=MOVE_COST[to];if(!cost||w.location!==to||w.home!=='home'||s.gold<cost||s.day<5||s.wedding&&!s.wedding.attended)return s;return flag(changeWorld({...s,gold:s.gold-cost},{home:to,moveDay:s.day}), 'invitation','첫 이사: 밤에 국왕과 바나나가 각각 협력을 요청했다. 다음 날 각 마을에서 결정할 수 있다.')}
-export function learnForge(s){const w=world(s);if(w.location==='kingdom'&&w.faction==='kingdom')return changeWorld(s,{forge:'kingdom'});if(w.location==='apple'&&w.faction!=='kingdom')return changeWorld(s,{forge:'apple'});return s}
+// Element requests are unlocked by actual forge training, not elapsed days.
+export const visitorDemand=(s,h,storyMode=true)=>storyMode&&!world(s).forge?{...h,preferenceElement:''}:h;
+export function relocationReason(s,to){const w=world(s),cost=MOVE_COST[to];if(!cost)return '이사 가능한 부지가 아닙니다.';if(w.home!=='home')return '이미 이사를 완료했습니다.';if(s.day<5)return '5일차부터 이사할 수 있습니다.';if(s.gold<cost)return `이사 비용 ${cost} G · ${cost-s.gold} G 부족`;if(w.location!==to)return '이사 부지에 먼저 도착하세요.';return '';}
+// Find a connected route without opening a locked, destroyed, or special passage.
+export function routeTo(s,to){const start=world(s).location;if(!PLACES[to])return [];const queue=[[start]],seen=new Set([start]);while(queue.length){const path=queue.shift(),at=path.at(-1);if(at===to)return path;for(const e of EDGES){if(!edgeOpen(s,e))continue;const next=e.a===at?e.b:e.b===at?e.a:null;if(next&&!seen.has(next)){seen.add(next);queue.push([...path,next]);}}}return [];}
+export function travelRoute(s,to){const path=routeTo(s,to);return path.slice(1).reduce((next,stop)=>travel(next,stop),s);}
+
+export function relocate(s,to){const w=world(s),cost=MOVE_COST[to];if(relocationReason(s,to))return s;return flag(changeWorld({...s,gold:s.gold-cost},{home:to,moveDay:s.day}), 'invitation','첫 이사: 밤에 국왕과 바나나가 각각 협력을 요청했다. 다음 날 각 마을에서 결정할 수 있다.')}
+export function learnForge(s){const w=world(s);if(!canEnter(s))return s;if(w.location==='kingdom'&&w.faction==='kingdom')return changeWorld(s,{forge:'kingdom'});if(w.location==='apple'&&w.faction!=='kingdom')return changeWorld(s,{forge:'apple'});return s}
 export function prepareWar(s){const w=world(s);if(w.war||s.day<30)return s;const k=20+Math.min(40,w.heroSales*2)+(w.faction==='kingdom'?5:0)+(has(s,'futureKingdom')?40:0)+(has(s,'boarStay')?8:0);const d=20+Math.min(40,w.monsterSales*2)+(w.faction==='demon'?5:0)+(has(s,'research')?12:0)+(has(s,'carrotFree')?7:0)+(has(s,'boarJoin')?10:0)+(has(s,'futureDemon')?40:0);const winner=d>k?'demon':k>d?'kingdom':w.faction==='demon'?'demon':'kingdom';const sites=winner==='kingdom'?['banana','tree','apple','castle']:['pig','carrot','kingdom'];return changeWorld(s,{war:{kingdom:k,demon:d,winner,sites,step:0,done:false}})}
 export function warStep(s){const w=world(s),a=w.war;if(!a||a.done)return s;const step=a.step+1;return changeWorld(s,{war:{...a,step,done:step>=a.sites.length}})}
 export const sideName=side=>({kingdom:'왕국',demon:'마왕 세력',neutral:'중립'})[side]||'중립';

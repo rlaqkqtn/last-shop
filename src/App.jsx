@@ -1,5 +1,5 @@
-﻿import World64 from './World64.jsx'
-import {newWorld,world,changeWorld,flag,has,isRest,weekIndex,WEEK,nightOpen,nightDue,canExplore,saleWorld,prepareWar,PLACES,sideName} from './world64.js'
+import World64 from './World64.jsx'
+import {newWorld,world,changeWorld,flag,has,isRest,weekIndex,WEEK,nightOpen,nightDue,canExplore,saleWorld,prepareWar,PLACES,sideName,visitorDemand} from './world64.js'
 import {DEFAULT_KEYS,KEY_OPTIONS,keyLabel,cleanKeys,keyHeld,TECH_NAME,COMPUTER_COST,TABLE_COST,PHONE_COST,debugTable,buyTech,debugAvailable,debugOrder} from './debug62.js'
 import packageInfo from '../package.json'
 import {customAvatarURL} from './avatar57.js'
@@ -559,7 +559,8 @@ export default function App() {
   function open(which,visitorId=null) {
     if(rescuing||dawn)return
     if(story64&&tradingNight64&&which==='town'){announce('야간 영업을 종료한 뒤 외출하세요.');return}
-    if(story64&&which==='crossroads'){if(!canExplore(state)){announce('5일차부터 휴식일 또는 영업 후 탐험할 수 있습니다.');return}setModal('world64');keys.current.clear();return}
+    if(story64&&w64.home==='home'&&['castle','castleRear','bananaCastle','pigVillage','robotVillage','mirrorVillage','city','pigAudience','bananaAudience','rearAudience','sideAudience'].includes(which)){announce('명성이 부족합니다. 첫 이사를 완료한 뒤 입장할 수 있습니다.');return}
+    if(story64&&which==='crossroads'){if(!canExplore(state)){announce('휴식일 또는 영업 후 탐험할 수 있습니다.');return}setModal('world64');keys.current.clear();return}
     if(endless&&['castle','castleRear','bananaCastle','pigVillage','castleAudience','rearAudience','bananaAudience','altar'].includes(which)){announce('무한 모드에서는 엔딩 루트를 이용할 수 없습니다.');return}
     if(tutorial){if(['crossroads','taxi','roadLocked','office','secretEntry','tunnelBuilder','bazaar','bazaarTunnel','castle','castleRear','bananaCastle','pigVillage','robotVillage','mirrorVillage','sideAudience','city'].includes(which)){announce('튜토리얼에서는 기본 상점 운영을 연습합니다.');return}if(['board','stock','town'].includes(which))setData(s=>({...s,...(which==='board'?{tutorialBoard:true}:which==='stock'?{tutorialStock:true}:night?{tutorialTown:true}:{})}))}
     if(['oldWoman','secretPath'].includes(which)&&!canMeetOldWoman(state))return
@@ -699,7 +700,7 @@ export default function App() {
         if(free.length){
           const count=tutorial?(list.length?0:1):Math.min(free.length, tradingNight64?3-w64.nightArrivals:3,list.length===0&&Math.random()<.55?2:1)
           const preferred=[...free].sort((a,b)=>Math.abs(a-200)-Math.abs(b-200))
-          const arrivals=preferred.slice(0,count).map(x=>{const h=makeVisitor(state.rating,boss.g+(state.region||0),state.region||0,state.day,x,boss.element,state.regionSince);return tutorial?{...h,i:0,name:'레온',job:'기사',personality:'일반적',poor:false,banana:false,oldItem:null,preference:'icon-sword',preferenceElement:'',gold:600,max:90000,left:90000}:tradingNight64?{...h,monster:true,pig:false,poor:false,banana:false,oldItem:null,job:'몬스터',name:['고블린','마법 임프','슬라임'][Math.abs(h.i)%3],personality:'일반적',preference:['icon-sword','icon-shield','icon-potion-red'][Math.abs(h.i)%3],preferenceElement:'',gold:Math.max(300,h.gold)}:story64&&state.day<=4&&(h.pig||h.banana||h.poor)?{...h,i:0,pig:false,banana:false,poor:false,oldItem:null,name:'레온',job:'기사',personality:'일반적',preference:'icon-sword',preferenceElement:'',gold:Math.max(300,h.gold)}:h})
+          const arrivals=preferred.slice(0,count).map(x=>{const h=makeVisitor(state.rating,boss.g+(state.region||0),state.region||0,state.day,x,boss.element,state.regionSince);return tutorial?{...h,i:0,name:'레온',job:'기사',personality:'일반적',poor:false,banana:false,oldItem:null,preference:'icon-sword',preferenceElement:'',gold:600,max:90000,left:90000}:tradingNight64?{...h,monster:true,pig:false,poor:false,banana:false,oldItem:null,job:'몬스터',name:['고블린','마법 임프','슬라임'][Math.abs(h.i)%3],personality:'일반적',preference:['icon-sword','icon-shield','icon-potion-red'][Math.abs(h.i)%3],preferenceElement:'',gold:Math.max(300,h.gold)}:story64&&state.day<=4&&(h.pig||h.banana||h.poor)?{...h,i:0,pig:false,banana:false,poor:false,oldItem:null,name:'레온',job:'기사',personality:'일반적',preference:'icon-sword',preferenceElement:'',gold:Math.max(300,h.gold)}:visitorDemand(state,h,story64)})
           list=[...list,...arrivals]
           setData(s=>{const counted=countArrivals(s,arrivals);return tradingNight64?changeWorld(counted,{nightArrivals:world(s).nightArrivals+arrivals.length}):counted})
         }
@@ -708,7 +709,7 @@ export default function App() {
       if(list.length||visitorsRef.current.length)updateVisitors(list)
     },100)
     return ()=>clearInterval(timer)
-  },[screen,modal,activeId,state.rating,state.party.length,state.region,state.regionSince,state.day,boss.party,boss.g,boss.element,lootOffer,battle,state.ended,state.dayResult,rescuing,dawn,rest64,tradingNight64,w64.nightArrivals,story64])
+  },[screen,modal,activeId,state.rating,state.party.length,state.region,state.regionSince,state.day,boss.party,boss.g,boss.element,lootOffer,battle,state.ended,state.dayResult,rescuing,dawn,rest64,tradingNight64,w64.nightArrivals,w64.forge,story64])
 
   function finishTrade(buy, forcedFailure = false, freePig=false) {
     const hero=visitorsRef.current.find(v=>v.uid===activeId)
@@ -1145,7 +1146,7 @@ export default function App() {
               </>
             )}
 
-            {modal==='office'&&<><p>공식 정가 매각과 상점 이전 · 각 상인도 전리품을 정가 매입합니다.</p><h3>공식 전리품 매각 · 정가 (평판 유지)</h3>{groupLoot(state.lootItems).map((x,i)=><div className="stock frame" key={i}>{x.name} · {x.qty}개 · 평균 개당 {x.id==='trash'?10:x.value} G <button onClick={()=>sellLoot(i,1,true)}>1개 판매</button><button onClick={()=>sellLoot(i,x.qty,true)}>전부 판매</button></div>)}<h3>상점 이전</h3><p>이전하면 해당 지역의 상품만 진열하고 판매합니다. 이전 지역 재고는 60% 가격으로 이사 담당자에게 매각할 수 있습니다.</p>{state.items.filter(x=>x.stock>0&&!regionAllows(x,state.region)).map(x=><div className="stock frame" key={x.id}><Icon item={x}/>{x.name} · {x.stock}개 <button onClick={()=>setData(s=>sellOldStock(s,x.id))}>전부 매각 {oldStockValue(x)*x.stock} G</button></div>)}{story64?<p>상점 이사는 월드맵의 이사 1 또는 이사 2에서 진행하세요.</p>:regions.map((r,i)=><div className="stock frame" key={r.name}>{r.name} · {regionGrade(i)} 등급 · 자리세 {r.rent} G <button disabled={weddingPending||i<=(state.region||0)||state.gold<r.cost} onClick={()=>{if(canMeetOldWoman(state)&&i>0&&!window.confirm("이사하면 첫 지역의 노파 상점과 제단을 이용할 수 없습니다. 이동할까요?"))return;setData(s=>i<=s.region||s.gold<r.cost?s:moveRegion(s,i,r.cost,rentFor(s.day,i)));setVisitRegion(null);setModal('moving');keys.current.clear()}}>{i===(state.region||0)?"현재 지역":r.cost+" G 이전"}</button></div>)}</>}
+            {modal==='office'&&<><p>공식 정가 매각과 상점 이전 · 각 상인도 전리품을 정가 매입합니다.</p><h3>공식 전리품 매각 · 정가 (평판 유지)</h3>{groupLoot(state.lootItems).map((x,i)=><div className="stock frame" key={i}>{x.name} · {x.qty}개 · 평균 개당 {x.id==='trash'?10:x.value} G <button onClick={()=>sellLoot(i,1,true)}>1개 판매</button><button onClick={()=>sellLoot(i,x.qty,true)}>전부 판매</button></div>)}<h3>상점 이전</h3><p>이전하면 해당 지역의 상품만 진열하고 판매합니다. 이전 지역 재고는 60% 가격으로 이사 담당자에게 매각할 수 있습니다.</p>{state.items.filter(x=>x.stock>0&&!regionAllows(x,state.region)).map(x=><div className="stock frame" key={x.id}><Icon item={x}/>{x.name} · {x.stock}개 <button onClick={()=>setData(s=>sellOldStock(s,x.id))}>전부 매각 {oldStockValue(x)*x.stock} G</button></div>)}{story64?<p>상점 이사는 월드맵의 이사 1 또는 이사 2에서 진행하세요. {state.day<5?'5일차부터 가능합니다.':w64.home!=='home'?'이미 이사를 완료했습니다.':'부지 도착 후 1,200 G로 이사할 수 있습니다.'}</p>:regions.map((r,i)=><div className="stock frame" key={r.name}>{r.name} · {regionGrade(i)} 등급 · 자리세 {r.rent} G <button disabled={weddingPending||i<=(state.region||0)||state.gold<r.cost} onClick={()=>{if(canMeetOldWoman(state)&&i>0&&!window.confirm("이사하면 첫 지역의 노파 상점과 제단을 이용할 수 없습니다. 이동할까요?"))return;setData(s=>i<=s.region||s.gold<r.cost?s:moveRegion(s,i,r.cost,rentFor(s.day,i)));setVisitRegion(null);setModal('moving');keys.current.clear()}}>{i===(state.region||0)?"현재 지역":r.cost+" G 이전"}</button></div>)}</>}
             {modal==='market'&&<><p>{regionGrade(townRegion)} 등급의 무속성 장비와 일반 소모품을 판매합니다. 해금 알림이 나온 상품만 구매할 수 있습니다.</p><p>모루에서 속성을 부여할 수 있습니다. 등급은 상인이 있는 지역에 따라 달라집니다.</p>{officialGoods(state.day,townRegion,false,(state.pizzaUnlocked||canMeetOldWoman(state)&&state.secretRoute==='hungry')).filter(x=>stalls[officialIndex].icons.includes(x.icon)).length===0&&<p>아직 해금된 상품이 없습니다.</p>}{officialGoods(state.day,townRegion,false,(state.pizzaUnlocked||canMeetOldWoman(state)&&state.secretRoute==='hungry')).filter(x=>stalls[officialIndex].icons.includes(x.icon)).map(x=>(
                   <div className="stock frame" key={x.id}>
                     <Icon item={x} designs={state.designs}/>
@@ -1254,4 +1255,3 @@ export default function App() {
     </main>
   )
 }
-
