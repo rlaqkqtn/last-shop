@@ -57,3 +57,6 @@
 - node tests/browser67.mjs 및 node tests/browser67.mjs --integration 모두 Chrome 임시 프로필에서 통과. 테스트 전용 상태로 몬스터 복수 판매, 저장, 가구, 필드, 근무일 문지기 대사, 낮 표지판 읽기, 야간 조명 마스크, 이사 1 확인 전후 잔액, 도끼 주문·착용·강화, 미미 발견 및 배송 마당 땅굴 재방문, 근무일 밤 만료 확인. 이사 2·다른 상인의 전 과정은 브라우저로 미실행.
 - npm.cmd run build 성공. JS 604.91 kB 청크 경고. git -c core.safecrlf=false diff --check 통과. GAME_DESIGN.md, BUG_LIST.md, DEV_PROGRESS.md 갱신. 소스 묶음 LAST-SHOP-v067-dev-04.zip. 패키지 0.66.0 유지, 화면 v0.67 개발판 04. GitHub 푸시·Vercel 배포 없음.
 - 다음 작업은 기기별 조명과 가독성, 실제 장기 저장·모든 엔딩, 이사 2 경로 및 상인별 브라우저 검수. 개인 저장 및 비밀값에 접근하지 않았다.
+
+## 엔딩 연결 부분 수정
+ENDING_REPORT.md 참조. Node 테스트 48/48 통과, 빌드 및 브라우저 검증 미완료.

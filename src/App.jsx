@@ -652,7 +652,7 @@ export default function App() {
       if(!canExplore(state)&&!canPurchase(state)){announce('모든 판매가 끝난 뒤 외출할 수 있습니다.');return}
       const returning=['bazaarExit','officialExit','weddingExit'].includes(which);
       setData(s=>{const w=world(s),next=changeWorld(s,{exploring:true,location:w.home});return changeWorld(next,{mapSchema:MAP_SCHEMA,mapPos:returning&&w.mapSchema===MAP_SCHEMA&&w.mapPos?w.mapPos:spawnAt(next,w.home)})});
-      setRoom('shop');setModal('world64');keys.current.clear();return
+      setRoom('shop');setModal(departureDue(state)?'taxiCinema':'world64');keys.current.clear();return
     }
     if(endless&&['castle','castleRear','bananaCastle','pigVillage','castleAudience','rearAudience','bananaAudience','altar'].includes(which)){announce('무한 모드에서는 엔딩 루트를 이용할 수 없습니다.');return}
     if(tutorial){if(['crossroads','taxi','roadLocked','office','secretEntry','tunnelBuilder','bazaar','bazaarTunnel','castle','castleRear','bananaCastle','pigVillage','robotVillage','mirrorVillage','sideAudience','city'].includes(which)){announce('튜토리얼에서는 기본 상점 운영을 연습합니다.');return}if(['board','stock','town'].includes(which))setData(s=>({...s,...(which==='board'?{tutorialBoard:true}:which==='stock'?{tutorialStock:true}:night?{tutorialTown:true}:{})}))}
@@ -957,8 +957,8 @@ export default function App() {
     const generation=state.challengeGeneration||boss.g; const target=bossFor(generation*BOSS_INTERVAL,state.patternSeed,false,state.region);
     setBattle({boss:target,enemies:enemiesFor(target),events:[],hp:target.hp,team:[{name:'상점주인 · 마왕의 힘',i:0,merchant:true,hp:120,max:120,atk:target.hp+target.def+20,def:target.atk*3,equipped:true,element:'fire',gear:'icon-sword'}],turn:0,log:['마왕의 힘을 얻었다. 왕좌 계승전 시작!'],done:'',succession:true});setModal('battle');
   }
-  function castleReturn(message){setBattle(null);setModal('');setRoom('crossroads');setCastleRear(false);setPlayer({x:425,y:211,dir:'front',frame:0});keys.current.clear();announce(message)}
-  function challengeCastle(stage=1){if(endless||state.ended||!night||(!oldTown&&townRegion!==1)||castleRear||!castleGearReady(state))return;const next=castleBattle(state,stage);if(!next)return;resultLock.current=false;setBattle(next);setModal('battle')}
+  function castleReturn(message){setBattle(null);setModal(story64?'world64':'');setRoom(story64?'shop':'crossroads');setCastleRear(false);setPlayer({x:425,y:211,dir:'front',frame:0});keys.current.clear();announce(message)}
+  function challengeCastle(stage=1){if(endless||state.ended||!night||(!story64&&!oldTown&&townRegion!==1)||castleRear||!castleGearReady(state))return;const next=castleBattle(state,stage);if(!next)return;resultLock.current=false;setBattle(next);setModal('battle')}
   function startPartner(stage=1){const b=partnerBattle(state,stage);if(!b)return;resultLock.current=false;setRoom('castle');setCastleRear(false);setBattle(b);setModal('battle');keys.current.clear()}
   function startRival(){resultLock.current=false;setBattle(rivalBattle(state));setModal('battle')}
   function settleBattle() {
@@ -1156,6 +1156,10 @@ export default function App() {
             {modal==='intro64'&&<div className='w64-intro'><h2>LAST SHOP</h2><p>당신은 누군가에게 마지막 상점이 될 수 있습니다.</p><p>그러나 그 누군가가 누구인지는, 당신에게 달려 있습니다.</p><button onClick={()=>setModal('')}>첫 번째 영업 시작</button></div>}
             {modal==='customer64'&&<div className='w64-intro'><h2>DAY {state.day} · 새로운 손님</h2><img src={art('minion-0')} alt='몬스터 손님' width='64' style={{imageRendering:'pixelated'}}/><p>상인님, 저희에게도 물건을 판매해 주시겠어요?</p><button onClick={()=>{setData(s=>changeWorld(s,{choice:'both'}));setModal('');announce('근무일 낮에는 용사, 밤에는 몬스터에게 판매합니다.')}}>판매한다 · 낮/밤 영업</button><button onClick={()=>{setData(s=>changeWorld(s,{choice:'hero'}));setModal('')}}>판매하지 않는다 · 용사만</button><p>진영 소속은 별도로 마을에서 결정합니다.</p></div>}
             {modal==='atlas653'&&<div className='atlas653'><h3>세계 지도 · 보기 전용</h3><MiniMap64 state={state}/><p>건물 밖으로 나가 직접 이동하세요.</p></div>}{modal==='world64'&&<World64 onSkipRest={()=>setData(s=>s.day!==state.day?s:skipRest(s,true,x=>restAdvance(x,ageLoot)))} keybind={keybind} state={state} setData={setData} onClose={()=>{if(w64.location!==w64.home)return;setData(s=>changeWorld(s,{exploring:false,location:world(s).home}));setRoom('shop');setPlayer({x:200,y:246,dir:'back',frame:0});setModal('');keys.current.clear()}} onService={(service,id)=>{if(!canExplore(state)&&!canPurchase(state)){announce('영업 후 이용할 수 있습니다.');return}if(service==='taxi'){setModal('taxi');return}
+    if(service==='bananaAudience'){setBananaStage(0);setModal('bananaAudience');return}
+    if(service==='partner'){if(partnerAvailable(state)||partnerActive(state)||state.partner?.status==='rivalWon')setModal('partner');else announce('지금은 동업할 수 없습니다.');return}
+    if(service==='castleAudience'){setCastleRear(false);setModal('castleAudience');return}
+    if(service==='rearAudience'){if(rearPathOpen(state)){setCastleRear(true);setModal('rearAudience')}else announce('아직 왕가의 일이 끝나지 않았다.');return}
     if(service==='fieldDealer'){
       const d=dealers67.find(m=>m.id===id)
       if(!d)return
