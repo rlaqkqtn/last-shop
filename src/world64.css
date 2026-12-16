@@ -3,3 +3,29 @@
 .w64-layout{grid-template-columns:minmax(0,1.8fr) minmax(235px,1fr);align-items:start}.w64-walk{background:#24382a;padding:8px;border:2px solid #7b8862;min-width:0}.w64-scene{display:block;width:100%;height:auto;max-height:62vh;image-rendering:pixelated;background:#527749}.w64-miniwrap{padding:6px;background:#29392d;border:1px solid #827c5e;margin:6px 0}.w64-mini{display:block;width:100%;max-height:220px;pointer-events:none;user-select:none}.w64-controls,.w64-pathbuttons{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:8px}.w64-controls span{font-size:12px;flex:1 1 200px}.w64-controls button,.w64-pathbuttons button{font-size:12px;padding:5px 8px}.w64-pathbuttons{max-height:115px;overflow:auto}.w64-side .w64-miniwrap h4{margin:2px 0 4px}.w64-miniwrap small{font-size:10px;color:#c5bda6}.w64-scene image{image-rendering:pixelated}.world64-dialog{width:min(1180px,96vw)!important;max-width:1180px!important}.w64-quests{border-top:1px solid #8d7956;padding-top:8px;margin-top:8px}@media(max-width:700px){.w64-layout{grid-template-columns:1fr}.w64-scene{max-height:none}.w64-mini{max-height:180px}}
 
 .w64-mapwrap>.w64-mini{max-height:65vh}.w64-dpad{display:flex;gap:3px}.w64-dpad button{min-width:34px}.w64-notice{position:relative;line-height:1.5;font-weight:bold;color:#ffe3a3}
+
+.world64-dialog{width:min(1250px,97vw)!important;max-width:1250px!important}.w65-field-layout{grid-template-columns:minmax(0,1fr);gap:8px}.w65-split{grid-template-columns:minmax(0,3fr) minmax(220px,1fr)}
+.w65-field-layout .w64-side{max-height:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 12px}.w65-field-layout .w64-side h3{margin:0}.w65-field-layout .w64-side p{margin:3px 0}.w65-field-layout .w64-side button{width:auto;margin:0}.w65 .w64-side .w64-help{display:none}
+.field65-scene{width:100%;height:auto;max-height:60vh;display:block;background:#4d6941;image-rendering:pixelated;border:3px solid #766c4f}.field65-scene image{image-rendering:pixelated}.field65-atlas{max-height:60vh;overflow:auto;background:#203328}.field65-atlas .w64-mini{max-height:58vh;margin:auto;display:block}.field65-time{margin:3px 0 7px;color:#f6deaa}.w64-controls button{white-space:nowrap}.field65-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.field65-controls span{flex:1}
+.w64-night65 .w64-walk:not(.field65-walk)>.w64-scene{filter:saturate(.86)}
+.w64-night65 .w64-walk:not(.field65-walk){position:relative}
+.w64-night65 .w64-walk:not(.field65-walk)>.w64-scene{background:#253357}
+.w64-night65 .w64-walk:not(.field65-walk)>.w64-scene text{fill:#fffbe6}
+.w64-gate-flash .w64-scene{animation:gate65 .5s ease-out}@keyframes gate65{0%{filter:brightness(1.7)}100%{filter:none}}
+.faction65{max-width:850px;margin:6px auto 10px;width:100%;font-size:12px}.faction65-label{display:flex;justify-content:space-between;color:#f4dfb7}.faction65-track{height:17px;border:2px solid #ba9b68;background:#945758;overflow:hidden;box-shadow:0 2px #211b1a}.faction65-king{height:100%;background:#587b9f;transition:width 1.35s cubic-bezier(.2,.65,.25,1)}
+.faction65-scene{position:fixed;inset:0;background:#171719;z-index:4000;display:grid;place-items:center;animation:factionIn65 .45s ease;overflow:auto}.faction65-inner{max-width:660px;width:92vw;padding:18px;text-align:center}.faction65-inner small{color:#c6a979;letter-spacing:2px}.faction65-inner .w64-mini{width:100%;max-height:48vh}.faction65-result{min-height:90px;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}.faction65-result.reveal{opacity:1;transform:none}.faction65-result h2{color:#f1d38f;margin:12px 0 5px}.faction65-inner button{padding:10px 22px}@keyframes factionIn65{from{opacity:0}to{opacity:1}}
+@media(max-width:780px){.w65-split{grid-template-columns:1fr}.w65 .w64-side{max-height:40vh}.field65-scene{max-height:48vh}}
+
+/* Keep the field viewport stable while the negotiation-style dialogue is open. */
+.world64-dialog .w64{position:relative}.world64-dialog{width:min(1400px,98vw)!important;max-width:1400px!important}
+.w65 .field65-scene{max-height:70vh}.w65-field-layout .w64-side.field653-dialog{position:absolute;inset:10px 4% auto;top:9%;max-height:76vh;overflow:auto;z-index:20;display:block;padding:15px;background:#34271e;border:3px double #c7a56d;box-shadow:0 0 0 500px #16120e99}
+.field653-dialog>h3,.field653-dialog>.w64-notice,.field653-dialog>.w64-help{display:none}
+.field653-heading{display:flex;justify-content:space-between;align-items:center;padding:5px 0 10px;gap:12px;border-bottom:1px solid #b28e5a}.field653-heading button{width:auto!important}
+.field653-portraits{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.field653-portraits>div{display:grid;justify-items:center;align-content:center;gap:8px;min-height:130px;border:2px solid #aa8554;background:#3c2c22;padding:8px}
+.field653-portraits img,.field653-portraits svg{width:72px;height:102px;object-fit:contain;image-rendering:pixelated}.field653-dialog .w64-quests p,.field653-local p{font-size:17px;line-height:1.6;padding:12px;border:1px solid #8f7047;background:#473324}.field653-dialog .w64-quests button{margin:5px;padding:9px 16px}
+.field653-local-overlay{position:absolute;inset:0;display:grid;place-items:center;background:#15110cb0;z-index:25}.field653-local{width:min(650px,94%);padding:16px;border:3px double #b38c53;background:#34271e}
+.atlas653 svg{width:min(650px,80vw);max-height:70vh}.field653-local .field653-portraits{margin-top:12px}
+
+.field653-local{max-height:90%;overflow:auto}
+
+.interior-lights{display:none}.w64-night65 .interior-lights{display:inline}

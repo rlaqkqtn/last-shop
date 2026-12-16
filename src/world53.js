@@ -1,3 +1,4 @@
+import {shopRegion} from './shopRegion67.js'
 import {regionAllows,canEnchant} from './marketRules.js'
 import {catalog} from './items.js'
 import {cityLife} from './cityLife.js'
@@ -18,4 +19,4 @@ export const returned=s=>{const w=weddingFor(s,0);return !!w?.departureSeen&&Num
 export const rearChoice=s=>returned(s)&&(s.equipment?.weapon===14||s.items.some(x=>x.id===s.equipment?.weapon&&canEnchant(x)&&!['icon-shield','icon-armor'].includes(x.icon)))?(s.equipment.weapon===14?'bananaLast':'lineage'):null
 
 export const oldStockValue=x=>Math.floor(x.price*.6)
-export function sellOldStock(s,id){const x=s.items.find(v=>v.id===id);if(!x?.stock||s.ended||regionAllows(x,s.region))return s;return {...s,gold:s.gold+oldStockValue(x)*x.stock,items:s.items.map(v=>v.id===id?{...v,stock:0}:v),equipment:Object.fromEntries(Object.entries(s.equipment||{}).filter(([,v])=>v!==id))}}
+export function sellOldStock(s,id){const x=s.items.find(v=>v.id===id);if(!x?.stock||s.ended||regionAllows(x,shopRegion(s)))return s;return {...s,gold:s.gold+oldStockValue(x)*x.stock,items:s.items.map(v=>v.id===id?{...v,stock:0}:v),equipment:Object.fromEntries(Object.entries(s.equipment||{}).filter(([,v])=>v!==id))}}

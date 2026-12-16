@@ -1,3 +1,4 @@
+import {shopRegion,marketSince} from './shopRegion67.js'
 import {rearChoice,weddingFor} from './world53.js'
 import {tradeProgress,stats} from './achievements.js'
 import {bossFor,enemiesFor,BOSS_INTERVAL} from './campaign.js'
@@ -42,7 +43,7 @@ export function wear(s,id){const x=s.items.find(i=>i.id===id),slot=gearSlot(x);i
 export function unwear(s,slot){const id=s.equipment?.[slot];if(!id||s.ended)return s;return {...s,equipment:{...s.equipment,[slot]:null},items:s.items.map(i=>i.id===id?{...i,stock:i.stock+1}:i)}}
 export function merchantMember(s){const gear=Object.values(s.equipment||{}).map(id=>s.items.find(x=>x.id===id)).filter(Boolean),w=gear.find(x=>gearSlot(x)==='weapon');return {name:s.playerName||'상점주인',merchant:true,i:0,hp:160,max:160,atk:20+(w?.atk||0),def:4+gear.reduce((n,x)=>n+(x.def||0),0),equipped:!!gear.length,element:w?.element||gear.find(x=>x.element)?.element||'',gear:w?.icon||gear[0]?.icon||'',gearId:w?.id||gear[0]?.id}}
 export const deliveryPrice=x=>Math.max(1,Math.floor(x.cost*.9))
-export const castleGearReady=s=>[['weapon','icon-sword'],['shield','icon-shield'],['armor','icon-armor']].every(([slot,icon])=>s.items.some(x=>x.id===s.equipment?.[slot]&&x.icon===icon&&regionAllows(x,s.region||0)))
+export const castleGearReady=s=>[['weapon','icon-sword'],['shield','icon-shield'],['armor','icon-armor']].every(([slot,icon])=>s.items.some(x=>x.id===s.equipment?.[slot]&&x.icon===icon&&regionAllows(x,shopRegion(s)||0)))
 export const rearPathOpen=s=>!!weddingFor(s,0)?.departureSeen
 // Four fictional RPG encounters: three guard trials, then one boss duel.
 export function castleBattle(s,stage){
@@ -55,11 +56,11 @@ export function castleBattle(s,stage){
 export const DEVICE_COST={phone:1200,computer:1500}
 export function buyDevice(s,k){const p=DEVICE_COST[k];return !p||s.ended||!s.fridge||s[k]||s.gold<p?s:{...s,[k]:true,gold:s.gold-p}}
 export const couponAvailable=s=>((s.patternSeed+s.day*17)%5+5)%5===0&&!s.couponUsedDays?.includes(s.day)
-export function cartQuote(s,cart,coupon){const goods=officialGoods(s.day,s.region,false,s.secretRoute==='hungry');const lines=Object.entries(cart).flatMap(([id,q])=>{const x=goods.find(x=>x.id===+id);return x&&Number.isSafeInteger(q)&&q>0&&q<=99?[{id:x.id,qty:q,name:x.name,price:deliveryPrice(x)}]:[]});const count=lines.reduce((n,x)=>n+x.qty,0),subtotal=lines.reduce((n,x)=>n+x.qty*x.price,0),applied=!!coupon&&couponAvailable(s),total=applied?Math.floor(subtotal*.85):subtotal;return {lines,count,subtotal,total,applied}}
+export function cartQuote(s,cart,coupon){const goods=officialGoods(s.day,shopRegion(s),false,s.secretRoute==='hungry');const lines=Object.entries(cart).flatMap(([id,q])=>{const x=goods.find(x=>x.id===+id);return x&&Number.isSafeInteger(q)&&q>0&&q<=99?[{id:x.id,qty:q,name:x.name,price:deliveryPrice(x)}]:[]});const count=lines.reduce((n,x)=>n+x.qty,0),subtotal=lines.reduce((n,x)=>n+x.qty*x.price,0),applied=!!coupon&&couponAvailable(s),total=applied?Math.floor(subtotal*.85):subtotal;return {lines,count,subtotal,total,applied}}
 export function checkout(s,cart,coupon){const q=cartQuote(s,cart,coupon);if(s.ended||!s.computer||s.computerBroken||(!s.endless&&s.day>=30)||!q.count||s.gold<q.total)return s;return {...s,gold:s.gold-q.total,couponUsedDays:q.applied?[...(s.couponUsedDays||[]),s.day]:s.couponUsedDays,parcelOrders:[...(s.parcelOrders||[]),...q.lines.map(x=>({id:x.id,qty:x.qty,day:s.day+1}))]}}
 export const readyParcels=s=>(s.parcelOrders||[]).filter(o=>o.day<=s.day)
 export function collectParcels(s){const due=readyParcels(s);if(!due.length||s.ended)return s;return {...s,parcelOrders:s.parcelOrders.filter(o=>o.day>s.day),items:s.items.map(x=>({...x,stock:x.stock+due.filter(o=>o.id===x.id).reduce((n,o)=>n+o.qty,0)}))}}
-export function phoneOffer(s){if(!s.phone||!s.dayResult||s.phoneDay===s.day||s.ended)return null;const pool=demandGoods(s.day,s.region,s.regionSince).filter(x=>x.icon!=='icon-ticket');const x=pool[(s.day+(s.patternSeed||0))%pool.length];return x?{id:x.id,name:x.name,price:Math.round(x.price*1.2)}:null}
+export function phoneOffer(s){if(!s.phone||!s.dayResult||s.phoneDay===s.day||s.ended)return null;const pool=demandGoods(s.day,shopRegion(s),marketSince(s)).filter(x=>x.icon!=='icon-ticket');const x=pool[(s.day+(s.patternSeed||0))%pool.length];return x?{id:x.id,name:x.name,price:Math.round(x.price*1.2)}:null}
 export function fulfillPhone(s){const o=phoneOffer(s);if(!o||!s.items.some(x=>x.id===o.id&&x.stock>0))return s;return {...s,progress:{...tradeProgress(s,s.items.find(x=>x.id===o.id),true,false),dailyServed:stats(s).dailyServed},soldCount:(s.soldCount||0)+1,phoneDay:s.day,gold:s.gold+o.price,rating:Math.min(5,s.rating+.1),items:s.items.map(x=>x.id===o.id?{...x,stock:x.stock-1}:x)}}
 export const canLineage=s=>!!rearChoice(s)
 

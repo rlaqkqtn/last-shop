@@ -1,3 +1,4 @@
+import {dealerRating} from './dealerRating.js'
 import {catalog} from './items.js'
 import {regionalGoods} from './marketRules.js'
 export const dealerNames=['장비 상인','포션 상인','희귀품 상인','특급 상인']
@@ -17,6 +18,6 @@ export function usedSellPrice(x,dealer,count){
 export function sellUsed(s,uid,dealer,count){
  const x=s.usedItems?.find(v=>v.uid===uid)
  if(!x||s.ended||!Number.isInteger(dealer)||dealer<0||dealer>=count)return s
- return {...s,gold:s.gold+usedSellPrice(x,dealer,count),rating:Math.max(0,s.rating-.15),usedItems:s.usedItems.filter(v=>v.uid!==uid)}
+ return {...s,gold:s.gold+usedSellPrice(x,dealer,count),rating:dealerRating(s.rating,1),usedItems:s.usedItems.filter(v=>v.uid!==uid)}
 }
 export function normalizeUsed(xs){return Array.isArray(xs)?xs.filter((x,i)=>x&&typeof x.uid==='string'&&xs.findIndex(v=>v?.uid===x.uid)===i&&catalog.some(v=>v.id===x.itemId)&&typeof x.name==='string'&&Number.isFinite(x.condition)&&x.condition>=10&&x.condition<=95&&Number.isFinite(x.basePrice)&&x.basePrice>0):[]}

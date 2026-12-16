@@ -195,3 +195,41 @@ GitHub 저장소 루트에 이 폴더의 내용 전체를 올린 뒤 Vercel에�
 - 왕국/마왕 선택 버튼은 같은 조건 함수로 제어하여 선택 후 중복 선택할 수 없게 했다. 기존 진영에 해당하는 선택 확정 안내를 표시한다.
 - 2,500G 초기 자금 및 1,200G 이사 비용 유지. v0.64.1 모루 해금 전 속성 요구 방지 유지.
 - 검증: Node 테스트 파일 16개, JS/JSX 파싱 검사. npm registry DNS(EAI_AGAIN) 오류로 Vite 실제 빌드 및 브라우저 플레이는 미검증.
+
+## v0.65.1
+- Continuous physical world field, centered camera, clamped bounds and collision geometry.
+- Existing atlas positions and stories preserved. Open the atlas to view it; the field is directly walkable.
+- Automatic monster sales after raid settlement, local purchase phase after all guests leave.
+- Weekend 5-minute day / 3-minute night, -15 percentage-point late penalty.
+- Faction selection cinematic: kingdom/demon 6:4 to 6.5:3.5 or 5.5:4.5.
+- Per-NPC stories and area-specific exterior designs; full castle rooms are a later update.
+- Walk profiles and area styles are in src/field65.js for future transport and interiors.
+- Run npm ci, npm run dev; test with node --test tests/*.test.mjs.
+
+## v0.65.2
+- Field 3240×3000, 2.25× previous area; existing relative locations retained.
+- Pig, carrot, banana and apple settlements are built directly into the walking field; interact with residents without loading a village screen.
+- Species-shaped buildings, distinct NPC bodies/accessories and 8 unique human resident designs with movement frames.
+- Forest density increased; witch and world tree represented by actual ancient trees. Interact at the tree entrance.
+- Day/night palettes separated for the local town, and trees moved away from doors and the walkable bottom strip.
+- Castle interior expansion remains a later release.
+
+## v0.65.3
+- Larger shared exterior, village gates and collision fences.
+- The HUD world map is a view-only atlas. Shop exit opens the physical exterior. Shop, official guild, market and wedding interiors return to the same exterior.
+- Dialogue uses a negotiation-style portrait panel; only actual kings wear crowns.
+- The faction balance appears in the relocation cinematic, not in the persistent field UI.
+
+## v0.65.4
+- Roads curve through fence openings; buildings are placed away from path centerlines and spaced apart.
+- Camera follows at the map boundary, fewer densely packed trees, no marked road to the witch forest.
+- Local taxi conversation stays in the field; older taxi region switching is not used here.
+- Village kings, traveler carrot moves only after the carrot quest; hostile faction entry gives a non-graphic game over with retry.
+- Rest days may be skipped; monster trading choice starts on day 8. Witch portal available after talking to the witch.
+
+## v0.66.0
+- Dedicated royal and demon throne halls: ruler, guards, civilians, existing story roles.
+- Field residents wander; traveling merchants offer a recovery potion.
+- Delivery parcels are picked up at the rear delivery yard, then deposited in warehouse storage. Capacity 4 + 2 per carry skill level (max 20).
+- Skill points on days 3, 6, 9...; boss kills no longer earn points. Purchased skills remain.
+- Mounts: horse 850 G, banana car 2200 G, apple car 2400 G. Mount ownership is saved; no mount in pig village.

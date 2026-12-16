@@ -214,3 +214,40 @@ html,body,#root{width:100%;min-width:0;margin:0}html{overflow-x:hidden;scrollbar
 .phase0 .moving-truck61 img{animation:load61 1s ease-out both}@keyframes load61{from{transform:translate(-70px,-35px)}to{transform:translate(0,0)}}
 
 .debug62{background:#07130a;color:#64f68c;font-family:monospace;padding:16px}.debug62 input{background:#07130a;color:#64f68c;border:1px solid #64f68c;max-width:100%}.debug62 form{display:grid;gap:10px}.debug62 details{max-height:220px;overflow:auto}.settings61 select{min-width:80px;padding:5px}
+
+.world .npc-clean65{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;outline-offset:3px;overflow:visible;display:flex;flex-direction:column-reverse;align-items:center}
+.world .npc-clean65 span,.world .life-npc-name{background:transparent!important;border:0!important;box-shadow:none!important;padding:0 2px!important;color:#fff0d2;text-shadow:1px 1px #302632,-1px -1px #302632,1px -1px #302632,-1px 1px #302632;font-size:10px;line-height:1.25;white-space:nowrap}
+.world .npc-clean65:hover{background:transparent!important}.world .npc-clean65 img{height:30px;width:auto}
+
+/* v0.65.2: visible daylight is separate from the shop's after-hours permission. */
+.world.town-world[data-daylight='yes']{background:repeating-linear-gradient(90deg,transparent 0 38px,#8c84642c 38px 40px),repeating-linear-gradient(0deg,#d0c7ab 0 22px,#b8ad8f 22px 24px);border-color:#8b9b6a;color:#493b2f;box-shadow:inset 0 0 0 3px #a5b484}
+.world.town-world[data-daylight='yes']:before{opacity:.3}
+.world.town-world[data-daylight='yes'] .town-building{background:#c7aa86;border-color:#977856;color:#46382c;box-shadow:0 4px #8c7859}
+.world.town-world[data-daylight='yes'] .town-building:after{background:linear-gradient(90deg,#b6d1d1 0 16%,transparent 16% 84%,#b6d1d1 84%);filter:none}
+.world.town-world[data-daylight='yes'] .town-roof{background:repeating-linear-gradient(90deg,#9b7658 0 10px,#d1b68a 10px 20px)}
+.world.town-world[data-daylight='yes'] .town-lamp i{background:#dacbb0;box-shadow:none;filter:none}
+.world.town-world[data-daylight='yes'] .town-lamp:before,.world.town-world[data-daylight='yes'] .town-lamp:after{box-shadow:none;filter:none}
+.world.town-world[data-daylight='yes'] .town-fountain{box-shadow:0 6px #99937f,inset 0 0 0 4px #b9c7c1}
+.world.town-world[data-daylight='yes'] .vacant-lot{background:repeating-linear-gradient(135deg,#b7a989 0 8px,#ab9f7e 8px 10px)}
+.forest-border img{filter:drop-shadow(1px 2px 0 #263c2855)}
+
+.skill-count {display:inline-block;min-width:3ch;font-variant-numeric:tabular-nums}
+.parcel-count {position:absolute;z-index:12;transform:translate(-50%,-58px);pointer-events:none;display:flex;align-items:center;gap:3px;padding:2px 4px;background:#302333;color:#fff0bc;font:bold 12px monospace;white-space:nowrap}
+.parcel-count i {width:13px;height:11px;border:2px solid #793f20;background:linear-gradient(90deg,#cf823f 36%,#ffe1a1 36% 64%,#cf823f 64%);box-shadow:inset 0 2px #ffbd69}
+
+.layout67-room{margin:12px 0;padding:12px;border:4px solid #493020;background:#84573b;color:#fff4cf;text-align:center}
+.layout67-room>div{display:flex;gap:8px}
+.layout67-room button{min-height:52px;padding:4px}
+.layout67-room button[aria-pressed=true]{outline:3px solid #ffda78;background:#4c3628;color:#ffe596}
+.layout67-room p{text-align:left;color:#fff4cf}
+.layout67-room strong{display:block;margin:12px 10%;background:#523124;padding:6px;border:2px solid #d39c60}
+.layout67-room small{display:block;margin-top:22px}
+
+.world[data-night="yes"]::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:10;
+  background:radial-gradient(ellipse 22% 40% at 18% 23%,#ffdb833b,transparent 92%),
+    radial-gradient(ellipse 25% 40% at 82% 24%,#ffdb833b,transparent 92%),
+    radial-gradient(ellipse at 50% 35%,#10235652,#0714399e)
+}
+.world[data-night="yes"] .town-lamp i,.world[data-night="yes"] .town-building::after{box-shadow:0 0 18px 8px #ffda767d}
+.world[data-night="yes"] .plaque,.world[data-night="yes"] .parcel-count{z-index:12}
