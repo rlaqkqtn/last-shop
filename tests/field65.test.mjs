@@ -3,7 +3,7 @@ import {residents} from '../src/field65.js'
 import assert from 'node:assert/strict';
 import {fieldBlocked,spawnAt,pointOf,LAND_IDS,FIELD_W,FIELD_H,VIEW_W,VIEW_H,trees,buildings,bridges,cameraOf,stepField,profileFor,MAP_SCHEMA,savedPosition,entranceNear,OPEN_VILLAGES,fieldNPCs,npcNear,villageNear,fences,fenceBlocked,serviceNear,fenceSegments,visibleNPCs,PATHS,roadDistance} from '../src/field65.js';
 import {newWorld,changeWorld,edgeOpen} from '../src/world64.js';
-const s={day:5,world64:{...newWorld(),home:"move1",location:"move1"}};const step=8;
+const s={day:6,world64:{...newWorld(),home:"move1",location:"move1"}};const step=8;
 const nx=Math.ceil(FIELD_W/step),ny=Math.ceil(FIELD_H/step),seen=new Uint8Array(nx*ny);
 const start=spawnAt(s);assert(!fieldBlocked(s,start));
 assert(fieldBlocked(s,[-1,start[1]]));assert(fieldBlocked(s,[FIELD_W+1,100]));assert(fieldBlocked(s,[70*24+12,10*24+12]));
@@ -31,18 +31,18 @@ for(const n of fieldNPCs){
 }
 console.log('PASS: enlarged continuous villages, 13 reachable residents, dense forest, no houses at witch/tree.');
 
-const locked={day:5,world64:newWorld()};
-for(const f of fences){const seg=fenceSegments.find(seg=>seg.area===f.id);assert(seg);const [a,b,c,d]=seg.p;assert(fenceBlocked(s,[(a+c)/2,(b+d)/2]));assert(!fenceBlocked(s,[f.x,f.bottom]));if(OPEN_VILLAGES.includes(f.id))assert(fenceBlocked(locked,[f.x,f.bottom]));}
+const locked={day:6,world64:newWorld()};
+for(const f of fences){const seg=fenceSegments.find(seg=>seg.area===f.id);assert(seg);const [a,b,c,d]=seg.p;assert(fenceBlocked(s,[(a+c)/2,(b+d)/2]));assert(!fenceBlocked(s,[f.x,f.bottom]));if(OPEN_VILLAGES.includes(f.id))assert.equal(fenceBlocked(locked,[f.x,f.bottom]),f.id!=='banana');}
 for(const b of buildings.filter(b=>b.area==='move1'&&b.service))assert.equal(serviceNear(s,[b.x,b.y+b.h/2+17])?.service,b.service==='bazaar'?undefined:b.service);
 console.log('PASS: village fence collisions, gated entrances, home services in continuous exterior.');
 
 assert(!visibleNPCs(s).some(n=>n.area==='banana'&&n.role==='traveler'));
-const liberated=changeWorld(s,{flags:{carrotFree:true}});
+const liberated={...s,day:20};assert(visibleNPCs(changeWorld(liberated,{flags:{carrotFree:true}})).some(n=>n.area==='carrot'&&n.role==='traveler'));
 assert(visibleNPCs(liberated).some(n=>n.area==='banana'&&n.role==='traveler'));
 assert(!visibleNPCs(liberated).some(n=>n.area==='carrot'&&n.role==='traveler'));
 for(const e of PATHS.filter(e=>e.type==='road'))for(const p of e.samples){assert(!fenceBlocked(s,p),e.a+'-'+e.b+' fence on road');}
 
-for(const home of ['move1','move2']){const z=changeWorld({...s,day:12},{home,location:home});for(const e of PATHS.filter(e=>e.type==='road'))for(const p of e.samples)assert(!fieldBlocked(z,p),e.a+'-'+e.b+' blocked road for '+home)}
+for(const home of ['move1','move2']){const z=changeWorld({...s,day:13},{home,location:home});for(const e of PATHS.filter(e=>e.type==='road'))for(const p of e.samples)assert(!fieldBlocked(z,p),e.a+'-'+e.b+' blocked road for '+home)}
 
 for(const obj of [...signs,...residents]){
   let reachable=false

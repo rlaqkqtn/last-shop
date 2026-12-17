@@ -36,7 +36,7 @@ export function goals(s){
     ['gate','휴일입니다. 마을 입구의 문지기에게 말을 걸고 밖으로 나가세요.',isRest(s.day)],
     ['explore','휴식일에 상점 밖에서 월드를 걸어 보세요.',isRest(s.day)],
     ['tunnel','밀매상을 직접 찾아 새 땅굴을 여세요.',isRest(s.day)&&w.home!=='home'],
-    ['guard','마을 입구에서 문지기의 부탁을 들어주세요.',isRest(s.day)&&w.home==='home'],
+    ['guard','이사 전 돼지·당근·사과 마을 또는 두 성 입구의 문지기에게 부탁을 수락하고 물품을 전달하세요.',isRest(s.day)&&w.home==='home'],
     ['move','이사 부지에서 상점 배치를 정하고 이사하세요.',isRest(s.day)&&w.home==='home'],
     ['layout','상점 배치에서 가구를 바꾸고 저장하세요.',w.home!=='home'],
     ['order','창고 PC에서 장바구니를 결제하세요.',s.computer&&!s.computerBroken],

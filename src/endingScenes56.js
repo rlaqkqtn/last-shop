@@ -11,13 +11,15 @@ export const BANANA_SCENES=[
 const b=(theme,caption,line,actors=['merchant'],prop='')=>beat(theme,caption,line,actors,prop);
 export const ENDING_SCENES={
  greatDemon:[b('castle','묘지에서의 약속','대마왕의 영혼이 방법을 알려 주었다.',['merchant'],'spark'),b('road','노파의 도움','상인은 오래된 계승의 방법을 따랐다.',['merchant'],'paper'),b('castle','새로운 대마왕','새로운 시대가 시작된다.',['merchant'],'crown')],
+ neutral:[b('castle','종전','마지막 전투가 끝났다.'),b('road','휴전','두 깃발 사이에 길이 열렸다.'),b('shop','끝까지 중립','오늘도 상점은 누구에게나 열려 있다.')],
+ treeRestored:[b('castle','성문을 넘다','왕국이 물러나고 급수 길이 열렸다.'),b('road','푸른빛','가지마다 새잎이 돋았다.'),b('castle','이슬의 귀환','첫 마왕의 딸이 오랜 잠에서 깨어났다.',['princess','banana'])],
+ conquest:[b('road','마지막 전령','수비대가 후퇴했다.'),b('road','함락','마왕령의 마지막 성문이 열렸다.'),b('castle','왕국의 세계 정복','왕국의 깃발 아래 모든 영토가 합쳐졌다.')],
  warKingdom:[b('road','대전쟁','각 마을에서 전투의 결과가 전해진다.',['merchant'],'paper'),b('castle','왕국의 승리','마왕성에 마지막 소식이 도착했다.',['merchant'],'fade'),b('shop','마지막 상점','상인은 30일의 장부를 펼쳤다.',['merchant'],'paper')],
  warDemon:[b('road','대전쟁','각 마을에서 전투의 결과가 전해진다.',['merchant'],'paper'),b('castle','마왕 세력의 승리','왕국의 궁전에서 마지막 소식이 도착했다.',['merchant'],'fade'),b('shop','마지막 상점','상인은 30일의 장부를 펼쳤다.',['merchant'],'paper')],
  debugCheat:[b('shop','주문 실행','SYSTEM: 배송 요청을 처리합니다.',['merchant'],'paper'),b('shop','시스템 경고','관리자: 이 주문은 어디서 왔죠?',['merchant','hero'],'glitch'),b('empty','게임 핵 사용자','관리자: 이번 영업은 여기까지입니다.',['merchant'],'close')],
  bananaFree:BANANA_SCENES,
  bananaLost:[b('castle','왕좌 앞','바나나 군주: 바나나 빔!',['merchant','banana'],'beam'),b('castle','잠깐의 정적','상인의 모습이 노랗게 변한다.',['banana','banana'],'spark'),b('banana','신규 주민 등록','직업: 바나나.',['banana','banana'],'open')],
  good:[b('shop','마지막 영업일','용사들이 상점으로 찾아왔다.',['hero','merchant'],'enter'),b('shop','축하합니다','왕국에서 감사장을 전달했다.',['merchant','hero'],'award'),b('shop','전설의 상점','오늘도 손님이 줄을 선다.',['merchant','hero','banana'],'open')],
- bad:[b('shop','마지막 날','하루의 장부를 정리한다.'),b('shop','영업 종료','간판을 뒤집는다.',['merchant'],'close'),b('empty','새로운 시작','다음에는 더 잘해 보자.',['merchant'],'leave')],
  bankrupt:[b('shop','잔액 부족','장부: 0 G.',['merchant'],'paper'),b('shop','폐업 세일','현수막을 내건다.',['merchant'],'close'),b('shop','갑자기 인기 폭발','손님: 할인이라고요?',['hero','hero','banana'],'enter')],
  demon:[b('castle','왕좌 앞','왕좌가 비었다.',['merchant'],'spark'),b('castle','새로운 마왕','왕관이 내려온다.',['merchant'],'crown'),b('castle','첫 번째 업무','부하: 결재 부탁드립니다.',['merchant','hero'],'paper')],
  lineage:[b('castle','오래된 왕좌','왕가의 이야기가 끝난다.',['merchant'],'fade'),b('castle','고요','왕좌의 빛이 꺼진다.',[],'fade'),b('empty','돌아오는 길','상인은 빈 길을 지나 돌아간다.',['merchant'],'leave')],
@@ -39,6 +41,4 @@ export const ENDING_SCENES={
  happyFamily:[b('castle','새로운 인연','두 사람은 함께 살아가기로 했다.',['merchant','princess'],'spark'),b('shop','함께하는 일상','상점의 불빛이 따뜻하게 빛난다.',['merchant','princess'],'open'),b('shop','시간이 흐른 뒤','가족 모두가 사진 앞에 모였다.',['merchant','child','princess'],'camera')],
  guarded:[b('castle','정문','경비 시스템이 방문객을 확인한다.',['merchant'],'spark'),b('castle','출입 거부','경비: 장비 확인 실패.',['merchant','boss'],'fade'),b('empty','도전 종료','다음에는 장비를 챙겨 오자.',['merchant'],'leave')],
  bananaLast:[b('castle','왕좌 앞','상인이 노란 물건을 내민다.',['merchant','boss'],'spark'),b('castle','마지막 한마디','바나나.',['merchant','banana'],'fade'),b('castle','고요','왕좌의 이야기가 끝났다.',['merchant'],'paper')],
- robotCEO:[b('shop','공식 계약','로봇 관리인이 계약서를 건넨다.',['merchant','robot'],'paper'),b('shop','문의 접수','전원을 껐다 켜 보셨습니까?',['merchant','robot','robot'],'enter'),b('shop','문의 1,024통','오늘도 고객 센터는 바쁘다.',['merchant','robot','robot'],'paper')],
- mirrorShop:[b('portal','거울의 시험','거울 속 상인이 밖으로 나온다.',['merchant','merchant'],'spark'),b('shop','두 명의 상인','누가 진짜인지 모르겠다.',['merchant','merchant'],'enter'),b('shop','휴가 정산','휴가비가 두 번 적혀 있다.',['merchant','merchant'],'paper')]
 };

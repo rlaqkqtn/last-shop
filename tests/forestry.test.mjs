@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {toolInfo,manageTool,toolError,stump,migrateForest} from '../src/forestry.js'
 import {trees,fieldBlocked,nearbyTree,clearTree,stepField} from '../src/field65.js'
 import {newWorld} from '../src/world64.js'
-const base={day:5,world64:newWorld(),gold:15000,lootItems:[{id:'trash',qty:3},{id:'horn',qty:6}]}
+const base={day:6,world64:newWorld(),gold:15000,lootItems:[{id:'trash',qty:3},{id:'horn',qty:6}]}
 const t=trees.find(t=>!fieldBlocked(base,[t.x+20,t.y])&&nearbyTree(base,[t.x+20,t.y])===t)
 const p=[t.x+20,t.y],center=[t.x,t.y]
 for(const key of ['axe','saw'])test(key+' ownership, durability, reload, regrowth',()=>{
@@ -16,9 +16,10 @@ for(const key of ['axe','saw'])test(key+' ownership, durability, reload, regrowt
   assert.equal(toolInfo(manageTool(empty,key,'repair'),key).durability,10)
   const cut=JSON.parse(JSON.stringify(clearTree(ready,p,t.id,key)))
   assert.equal(toolInfo(cut,key).durability,9)
-  assert.deepEqual(cut.world64.felled[t.id],{id:t.id,x:t.x,y:t.y,day:5})
-  assert.equal(fieldBlocked({...cut,day:6},center),false)
-  const grown={...cut,day:7}
+  assert.deepEqual(cut.world64.felled[t.id],{id:t.id,x:t.x,y:t.y,day:6})
+  assert.equal(fieldBlocked({...cut,day:7},center),false)
+  assert.equal(stump({...cut,day:8},t.id),false)
+  const grown={...cut,day:13}
   assert.ok(fieldBlocked(grown,center))
   assert.notDeepEqual(stepField(grown,center,1,0,.04),center)
   assert.equal(stump({day:7,world64:migrateForest({felled:{[t.id]:true}},5,trees)},t.id),false)

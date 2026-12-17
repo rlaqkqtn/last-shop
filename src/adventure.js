@@ -1,11 +1,12 @@
+import {unlocked} from './marketRules.js'
 import {shopRegion,marketSince} from './shopRegion67.js'
 import {rearChoice,weddingFor} from './world53.js'
 import {tradeProgress,stats} from './achievements.js'
-import {bossFor,enemiesFor,BOSS_INTERVAL} from './campaign.js'
+import {generation,bossDate} from './calendar.js'
+import {bossFor,enemiesFor} from './campaign.js'
 import {officialGoods,demandGoods,regionAllows} from './marketRules.js'
 export const ENDINGS=[
  ['good','전설의 상인','흔들리지 않는 장부.','왕국 최고의 상인으로 이름을 남겼다.'],
- ['bad','마지막 장부','마지막 페이지.','마지막 장부를 덮고 새로운 시작을 준비한다.'],
  ['bankrupt','닫힌 상점','텅 빈 금고.','상점은 문을 닫았다.'],
  ['demon','새로운 마왕의 탄생','오래된 창고.','마왕의 왕좌를 계승했다.'],
  ['lineage','끊어진 마왕의 대','조용해진 집.','마왕의 힘이 사라지고 끝없는 계승의 고리가 끊겼다.'],
@@ -29,17 +30,18 @@ export const ENDINGS=[
  ['happyFamily','행복한 삶','새로운 가족.','두 사람은 함께 상점을 운영했다. 어느 날 상점 앞에서 가족사진을 남겼다.'],
  ['guarded','출입 금지','돌로 포장된 길.','상인은 마왕성 경비 시스템에 의해 도전을 끝냈다. 다음에는 장비를 챙기자.'],
  ['bananaLast','바나나, 그의 마지막 유언이었다.','노란 물건.','왕좌 앞에서 바나나를 내밀었다. 마왕의 시대는 끝났고 마지막 말은 바나나였다.'],
- ['robotCEO','무한 고객 센터','재부팅.','로봇 마을의 공식 정비 상인이 되었다. 매일 같은 문의가 1,024통씩 들어온다.'],
- ['mirrorShop','상점주인이 둘?!','반대편.','거울 속 상인이 상점을 맡았다. 원본은 휴가를 떠났지만 장부에는 휴가비가 두 번 적혔다.'],
  ['debugCheat','게임 핵 사용자','이진수의 비밀.','가상의 게임 관리자가 비정상 주문을 발견했다. 상인의 영업이 종료되었다.'],
  ['greatDemon','새로운 대마왕','숨겨진 계승','최초의 대마왕에게서 방법을 듣고 노파의 도움을 받아 새로운 대마왕이 되었다.'],
+ ['neutral','끝까지 중립','두 진영 사이','상점은 전쟁이 끝난 뒤에도 양쪽 손님을 맞았다.'],
+ ['treeRestored','세계수의 회복','되살아나는 나뭇잎','세계수에서 잠들었던 첫 마왕의 딸 이슬이 깨어났다.'],
+ ['conquest','왕국의 세계 정복','마지막 방어선','왕국이 모든 영토를 차지했다.'],
  ['warKingdom','왕국의 승리','30일차 대전쟁','왕국이 전쟁에서 승리했다. 세계수와 종족들의 미래는 새로운 갈림길에 놓였다.'],
  ['warDemon','마왕 세력의 승리','30일차 대전쟁','마왕 세력이 전쟁에서 승리했다. 세계수를 지킬 새로운 기회가 찾아왔다.'],
 ]
-export const endingId=s=>s.endingId||(s.demonEnding?'demon':s.bankrupt||s.gold<0?'bankrupt':s.losses===0&&s.rating>=3?'good':'bad')
-export const finishEnding=(s,id)=>s.ended||s.endless?s:{...s,ended:true,endingId:id}
-export const gearSlot=x=>!x?null:x.icon==='icon-banana'?'weapon':x.icon==='icon-shield'?'shield':x.icon==='icon-armor'?'armor':['icon-sword','icon-staff','icon-book','icon-shuriken','icon-talisman','icon-mace'].includes(x.icon)?'weapon':null
-export function wear(s,id){const x=s.items.find(i=>i.id===id),slot=gearSlot(x);if(!slot||!x.stock||s.ended)return s;const old=s.equipment?.[slot];return {...s,equipment:{...s.equipment,[slot]:id},items:s.items.map(i=>({...i,stock:i.stock+Number(i.id===old)-Number(i.id===id)}))}}
+export const endingId=s=>s.bankrupt||s.gold<0?'bankrupt':ENDINGS.some(([id])=>id===s.endingId)?s.endingId:s.demonEnding?'demon':'neutral'
+export const finishEnding=(s,id)=>s.ended||s.endless&&!['travel','capital','demon','greatDemon'].includes(id)?s:{...s,ended:true,endingId:id}
+export const gearSlot=x=>!x?null:x.icon==='icon-banana'?'weapon':['icon-shield','icon-ward'].includes(x.icon)?'shield':x.icon==='icon-armor'?'armor':['icon-warblade','icon-sword','icon-staff','icon-book','icon-shuriken','icon-talisman','icon-mace'].includes(x.icon)?'weapon':null
+export function wear(s,id){const x=s.items.find(i=>i.id===id),slot=gearSlot(x);if(!slot||!x.stock||s.ended||s.day&&!unlocked(x,s.day))return s;const old=s.equipment?.[slot];return {...s,equipment:{...s.equipment,[slot]:id},items:s.items.map(i=>({...i,stock:i.stock+Number(i.id===old)-Number(i.id===id)}))}}
 export function unwear(s,slot){const id=s.equipment?.[slot];if(!id||s.ended)return s;return {...s,equipment:{...s.equipment,[slot]:null},items:s.items.map(i=>i.id===id?{...i,stock:i.stock+1}:i)}}
 export function merchantMember(s){const gear=Object.values(s.equipment||{}).map(id=>s.items.find(x=>x.id===id)).filter(Boolean),w=gear.find(x=>gearSlot(x)==='weapon');return {name:s.playerName||'상점주인',merchant:true,i:0,hp:160,max:160,atk:20+(w?.atk||0),def:4+gear.reduce((n,x)=>n+(x.def||0),0),equipped:!!gear.length,element:w?.element||gear.find(x=>x.element)?.element||'',gear:w?.icon||gear[0]?.icon||'',gearId:w?.id||gear[0]?.id}}
 export const deliveryPrice=x=>Math.max(1,Math.floor(x.cost*.9))
@@ -48,7 +50,7 @@ export const rearPathOpen=s=>!!weddingFor(s,0)?.departureSeen
 // Four fictional RPG encounters: three guard trials, then one boss duel.
 export function castleBattle(s,stage){
  if(!castleGearReady(s)||!Number.isInteger(stage)||stage<1||stage>4)return null;
- const base=bossFor(Math.ceil(s.day/BOSS_INTERVAL)*BOSS_INTERVAL,s.patternSeed,false,s.region),g=base.g;
+ const base=bossFor(bossDate(generation(s.day)),s.patternSeed,false,s.region),g=base.g;
  const target=stage===4?{...base,count:1}:{...base,isBoss:false,stage,count:1,name:`마왕성 수호 기사 ${stage}/3`,hp:Math.ceil((55+stage*25+25*(g-1))*(1+.18*(s.region||0))),atk:17+stage*3+3*(g-1)+4*(s.region||0),def:4+stage*2+2*(g-1)+2*(s.region||0)};
  const enemies=enemiesFor(target).map(e=>({...e,name:target.name}));
  return {boss:target,enemies,events:[],hp:target.hp,team:[merchantMember(s)],turn:0,log:[stage===4?'마왕과의 일대일 결투!':`수호 기사 ${stage}/3 · 도전 시작`],done:'',castleChallenge:true,castleStage:stage};
@@ -65,4 +67,4 @@ export function fulfillPhone(s){const o=phoneOffer(s);if(!o||!s.items.some(x=>x.
 export const canLineage=s=>!!rearChoice(s)
 
 export const TRAVEL_COST=50000
-export function buyTravelTicket(s){return s.ended||s.tutorial||s.endless||!s.computer||s.computerBroken||s.gold<TRAVEL_COST?s:finishEnding({...s,gold:s.gold-TRAVEL_COST},'travel')}
+export function buyTravelTicket(s){return s.ended||s.tutorial||!s.computer||s.computerBroken||s.gold<TRAVEL_COST?s:finishEnding({...s,gold:s.gold-TRAVEL_COST},'travel')}

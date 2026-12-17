@@ -7,7 +7,7 @@ import {newWorld} from '../src/world64.js'
 import {terrainAt, objects, width, height} from '../src/terrain67.js'
 
 test('dealer charges per item across batches and ignores rejected sales', () => {
-  const s = {day:5, gold:0, rating:5, patternSeed:1, lootItems:[3,7].map((qty,i) =>
+  const s = {day:6, gold:0, rating:5, patternSeed:1, lootItems:[3,7].map((qty,i) =>
     ({id:'horn', value:100, acquiredDay:i+1, qty}))}
   const sell = (state,n) => sellGroupedLoot(state,'horn',n,false,0)
   const bulk = sell(s,10)
@@ -20,7 +20,7 @@ test('dealer charges per item across batches and ignores rejected sales', () => 
 })
 
 test('walk out of overlapping residents and roaming merchants', () => {
-  const s = {day:5, fieldClock:3000, world64:{...newWorld(),home:'move1',location:'move1'}}
+  const s = {day:6, fieldClock:3000, world64:{...newWorld(),home:'move1',location:'move1'}}
   const people = homeServiceNPCs(s)
   for(const id of ['local-walker','roamer-0','local-taxi']){
     const {x,y} = people.find(n=>n.id===id)

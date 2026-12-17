@@ -5,7 +5,7 @@ import {fences, villageSigns, fenceBlocked} from '../src/field65.js'
 import {walkPose} from '../src/walkPose67.js'
 
 test('signed gates follow open fence cuts without overlapping labels',()=>{
-  const state={day:12, world64:{...newWorld(),home:'move1',location:'move1'}}
+  const state={day:13, world64:{...newWorld(),home:'move1',location:'move1'}}
   for(const f of fences){
     const signs=villageSigns.filter(s=>s.area===f.id)
     assert.equal(new Set(signs.map(s=>s.direction)).size,4)
@@ -24,7 +24,7 @@ test('special guests wait for settlement and the end of monster hours',()=>{
   assert.equal(specialGuestHours(open),false)
   const closed={...s,world64:{...open.world64,nightClosed:11}}
   assert.ok(specialGuestHours(closed))
-  for(const patch of [{pendingOffers:[{}]},{ended:true},{day:12},{dayResult:null},{day:30}])
+  for(const patch of [{pendingOffers:[{}]},{ended:true},{day:13},{dayResult:null},{day:30}])
     assert.equal(specialGuestHours({...closed,...patch}),false)
   assert.ok(specialGuestHours({...s,world64:newWorld()}))
 })
@@ -32,5 +32,5 @@ test('special guests wait for settlement and the end of monster hours',()=>{
 test('alternate front steps preserve authored costumes and side frames',()=>{
   assert.deepEqual([0,1,2,3].map(i=>walkPose({},'front',i).mirrorFeet),[false,false,false,true])
   for(const dir of ['back','left','right','side']) assert.deepEqual(walkPose({},dir,3),{frame:1,mirrorFeet:false})
-  for(const a of [{frames:{}},{costume:'banana'}]) assert.equal(walkPose(a,'front',3).mirrorFeet,false)
+  for(const a of [{frames:{front1:'authored'}},{costume:'banana'}]) assert.equal(walkPose(a,'front',3).mirrorFeet,false)
 })

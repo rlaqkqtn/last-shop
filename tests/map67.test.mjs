@@ -8,7 +8,7 @@ import {defaultOrder,shopLayout,swapFurniture} from '../src/layout67.js'
 import {trackAction,afterSuccess,goals} from '../src/guide67.js'
 import {pickUp,unload} from '../src/progression66.js'
 
-const s={day:5,world64:newWorld(),gold:2000,rent:150,items:[],orders:[],lootItems:[]}
+const s={day:6,world64:newWorld(),gold:2000,rent:150,items:[],orders:[],lootItems:[]}
 test('actual field uses the original districts, both lakes and cliffs',()=>{
   for(const k of ['home','move1','move2','banana','carrot','pig','kingdom','castle','apple'])
     assert.equal(fieldTerrain(pointOf(k)),'흙길',k)
@@ -44,9 +44,9 @@ test('guard supplies unlock only the intended area, once, without consuming equi
     assert.ok(canEnter(n,id))
     assert.ok(!fieldBlocked(n,guard.post))
     assert.equal(helpGuard(n,id),n)
-    assert.equal(canEnter(n,id==='pig'?'banana':'pig'),false)
+    assert.equal(canEnter(n,id==='pig'?'carrot':'pig'),false)
   }
-  assert.equal(skipRest(s,true,x=>nextDayState(x,a=>a,()=>.99)).day,6)
+  assert.equal(skipRest(s,true,x=>nextDayState(x,a=>a,()=>.99)).day,7)
 })
 test('shop furniture stays within back wall and corrupted layouts fall back',()=>{
   const widths={equipment:140,potion:140,board:52}
@@ -63,7 +63,7 @@ test('shop furniture stays within back wall and corrupted layouts fall back',()=
   assert.equal(shopLayout(['board','board','potion']).board,326)
 })
 test('guide advances only on successful actions and carries over into storage',()=>{
-  const a={...s,items:[{id:1,stock:0}],parcelOrders:[{id:1,day:5,qty:5}]}
+  const a={...s,items:[{id:1,stock:0}],parcelOrders:[{id:1,day:6,qty:5}]}
   assert.equal(afterSuccess(a,a,'order'),a)
   assert.ok(!goals(a).some(([k])=>k==='order'))
   const b=trackAction(a,pickUp(a))

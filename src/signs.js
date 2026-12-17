@@ -2,7 +2,7 @@ import {villageSigns,fieldBlocked,pointOf,doorOf,buildings,trees,fieldNPCs,resid
 import {newWorld,PLACES} from './world64.js'
 import {toField} from './map67.js'
 import {wallAt} from './districts.js'
-const sample={day:5,world64:{...newWorld(),home:'move1',location:'move1'}}
+const sample={day:6,world64:{...newWorld(),home:'move1',location:'move1'}}
 const obstacles=[...trees,...fieldNPCs,...residents,...sentries.map(g=>({x:g.post[0],y:g.post[1]}))]
 for(const g of sentries){
   if(g.gate)obstacles.push({x:g.x,y:g.y},{x:g.x+16,y:g.y-9})
@@ -34,9 +34,9 @@ function add(id,target,label,links,area,inside=false){
 }
 for(const g of villageSigns){
   const label=PLACES[g.area].name
-  add(g.id,g.gate,label,[[label+' 입구',g.gate]],g.area,['home','move1','move2'].includes(g.area))
+  add(g.id,g.gate,label,[[label+' 입구',g.gate]],g.area,['home','move1','move2','central'].includes(g.area))
 }
-for(const area of ['home','move1','move2','kingdom','castle','tree','witch']){
+for(const area of ['home','move1','move2','central','kingdom','castle','tree','witch']){
   const p=doorOf(area),label=PLACES[area].name
   add('place-'+area,p,label,[[label,p],...buildings.filter(b=>b.area===area&&b.service==='official').map(b=>['공식 상회',[b.x,b.y]])],area)
 }

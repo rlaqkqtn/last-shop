@@ -51,7 +51,7 @@ export function markCut(s,tree,key){
   if(s.ended||toolError(s,key))return s
   const {level,durability}=toolInfo(s,key)
   const {id,x,y}=tree
-  return patch(writeTool(s,key,level,durability-1),{felled:{...s.world64.felled,[id]:{id,x,y,day:s.day}}})
+  return patch(writeTool({...s,wood:(s.wood||0)+1},key,level,durability-1),{felled:{...s.world64.felled,[id]:{id,x,y,day:s.day}}})
 }
 export function stump(s,id){
   const cut=s.world64?.felled?.[id]

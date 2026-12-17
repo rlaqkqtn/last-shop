@@ -6,7 +6,7 @@ import {markets,scattered} from './dealer67.js'
 import {PLACES,EDGES,edgeOpen,world,entryReason,canExplore,has,hostileVillage} from './world64.js';
 export const FIELD_W=width*tile,FIELD_H=height*tile,VIEW_W=760,VIEW_H=500,MAP_SCHEMA=670;
 export const pointOf=id=>id==='city'?[360,3660]:toField(centres[id]);
-export const WALK_PROFILES={foot:{speed:172,radius:8,land:true,water:false},horse:{speed:260,radius:10,land:true,water:false},bananaCar:{speed:335,radius:12,land:true,water:false},appleCar:{speed:350,radius:12,land:true,water:false}};
+export const WALK_PROFILES={foot:{speed:172,radius:8,land:true,water:false},horse:{speed:258,radius:10,land:true,water:false},bananaCar:{speed:344,radius:12,land:true,water:false},appleCar:{speed:688,radius:12,land:true,water:false}};
 export const profileFor=s=>world(s).mounts?.includes(world(s).vehicle)?WALK_PROFILES[world(s).vehicle]||WALK_PROFILES.foot:WALK_PROFILES.foot;
 export const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -25,6 +25,7 @@ export const AREA_STYLES={
  city:{roof:'#394c6b',wall:'#9aafb9',trim:'#87e5ee',ground:'#899eaa',sign:'미래 신도시',kind:'city'},
  home:{roof:'#8b5a3b',wall:'#dfb480',trim:'#f1d598',ground:'#b69f77',sign:'초기 상점',kind:'shop'},
  move1:{roof:'#647c99',wall:'#d0c29d',trim:'#98c5ef',ground:'#b7ae8c',sign:'이사 1',kind:'shop'},
+ central:{roof:'#327c79',wall:'#ffe9b8',trim:'#f2ca6b',ground:'#739867',sign:'중앙 자유시',kind:'shop'},
  move2:{roof:'#795b8c',wall:'#cbb3d2',trim:'#d5a9f5',ground:'#a99ba9',sign:'이사 2',kind:'shop'}
 };
 const isRoad=e=>e.type==='road';
@@ -50,13 +51,13 @@ export const VILLAGE_ROLES={
 };
 export const fieldNPCs=OPEN_VILLAGES.flatMap(area=>{const [x,y]=pointOf(area);return VILLAGE_ROLES[area].map(([role,name,species],i)=>({id:area+'-'+role,area,role,name,species,job:role,personality:['친절함','호기심','신중함','쾌활함'][i],sprite:species,variant:i,x:x+[-92,95,-125,130][i],y:y+[(area==='carrot'||area==='banana')?69:35,34,125,130][i]}))});
 export const villageNear=p=>OPEN_VILLAGES.map(id=>({id,d:distance(p,pointOf(id))})).filter(n=>n.d<190).sort((a,b)=>a.d-b.d)[0]?.id||null;
-export const visibleNPCs=(state,visible=()=>true)=>fieldNPCs.filter(n=>visible(n.x,n.y)).filter(n=>n.role!=='traveler'||(n.area==='banana'?has(state,'carrotFree'):!has(state,'carrotFree'))).map(n=>wander(n,state));
+export const visibleNPCs=(state,visible=()=>true)=>fieldNPCs.filter(n=>visible(n.x,n.y)).filter(n=>n.role!=='traveler'||(state.day>=15&&(n.area==='banana'?!has(state,'carrotFree'):has(state,'carrotFree')))).map(n=>wander(n,state));
 export const npcNear=(p,state)=>(state?visibleNPCs(state):fieldNPCs).map(n=>({...n,d:distance(p,[n.x,n.y])})).filter(n=>n.d<44).sort((a,b)=>a.d-b.d)[0]||null;
 const roadClear=(x,y,w,h)=>!PATHS.filter(e=>e.type==='road').some(e=>e.samples.some(p=>Math.abs(p[0]-x)<w/2+25&&Math.abs(p[1]-y)<h/2+25));
 const plannedNPCs=id=>{const [x,y]=pointOf(id);return [[x-100,y+85],[x+40,y+130],[x-135,y+160],[x-50,y+170],[x+90,y+185],[x-180,y+75],[x+180,y+25]]};
 export const buildings=LAND_IDS.flatMap(id=>{const [x,y]=pointOf(id),kind=AREA_STYLES[id].kind;
  if(id==='witch'||id==='tree')return [];
- const local=['home','move1','move2'].includes(id),w=kind==='castle'?170:110,h=kind==='castle'?120:86;
+ const local=['home','move1','move2','central'].includes(id),w=kind==='castle'?170:110,h=kind==='castle'?120:86;
  const all=[];
  const place=(name,dx,dy,w,h,extra={})=>{
  const choices=[[dx,dy],...[-1,1].flatMap(k=>[[-90*k,dy],[-145*k,dy],[dx+70*k,dy],[dx+120*k,dy],[dx,dy+80*k],[dx,dy+140*k]]),...((local?[-320,-240,-160,-80,0,80,160,240,320]:[-160,-90,0,90,160]).flatMap(xx=>(local?[-250,-190,-115,-30,70,150,230,290]:[-115,-30,70,150]).map(yy=>[xx,yy])))];
@@ -71,7 +72,7 @@ export const buildings=LAND_IDS.flatMap(id=>{const [x,y]=pointOf(id),kind=AREA_S
 });
 export const ancientAnchor=id=>{const [x,y]=pointOf(id);return [[x,y-55],[x+95,y-55],[x-95,y-55],[x+110,y+45],[x-110,y+45]].find(([a,b])=>roadClear(a,b,id==='tree'?80:56,id==='tree'?80:56))||[x,y-55]};
 export const doorOf=id=>{if(id==='tree'||id==='witch'){const [x,y]=ancientAnchor(id);return [x,y+55]}const b=buildings.find(b=>b.area===id&&b.main);return b?[b.x,b.y+b.h/2+17]:pointOf(id)};
-export const fences=[...OPEN_VILLAGES,'home','move1','move2'].map(id=>{const [x,y]=pointOf(id),local=!OPEN_VILLAGES.includes(id);return {id,x,y,left:x-(local?410:205),right:x+(local?410:205),top:y-(local?330:164),bottom:y+(local?370:202),gap:45}});
+export const fences=[...OPEN_VILLAGES,'home','move1','move2','central'].map(id=>{const [x,y]=pointOf(id),local=!OPEN_VILLAGES.includes(id);return {id,x,y,left:x-(local?410:205),right:x+(local?410:205),top:y-(local?330:164),bottom:y+(local?370:202),gap:45}});
 const sides=f=>[[f.left,f.top,f.right,f.top],[f.left,f.bottom,f.right,f.bottom],[f.left,f.top,f.left,f.bottom],[f.right,f.top,f.right,f.bottom]];
 const openingCache=new Map();
 const openings=(f,seg)=>{const [a,b,c,d]=seg,h=b===d,lo=h?a:b,hi=h?c:d,center=h?f.x:f.y,values=[center],key=f.id+seg.join(",");if(openingCache.has(key))return openingCache.get(key);for(const e of PATHS.filter(e=>e.type==='road'))for(const q of e.samples){if(Math.abs((h?q[1]:q[0])-(h?b:a))<14&&(h?q[0]:q[1])>=lo-20&&(h?q[0]:q[1])<=hi+20)values.push(h?q[0]:q[1])}const gaps=values.map(v=>[Math.max(lo,v-f.gap),Math.min(hi,v+f.gap)]).filter(([a,b])=>a<=b).sort((a,b)=>a[0]-b[0]);const result=[];for(const gap of gaps){const last=result.at(-1);if(last&&gap[0]-last[1]<36)last[1]=Math.max(last[1],gap[1]);else result.push(gap)}openingCache.set(key,result);return result};
@@ -100,7 +101,7 @@ export const villageSigns = fences.flatMap(f => sides(f).flatMap((side, index) =
   })
 }))
 export const sentries=[
-  ...villageSigns.map(s=>({...s,post:s.gate})),
+  ...villageSigns.filter(s=>s.area!=='banana').map(s=>({...s,post:s.gate})),
   ...['kingdom','castle'].map(area=>({id:'guard-'+area,area,post:doorOf(area)}))
 ]
 export const guardLocked=(s,g)=>residential(g.area)?closed(s):!!entryReason(s,g.area)
@@ -127,21 +128,22 @@ const districtRoster=area=>{const [x,y]=pointOf(area);return [
  {id:'local-traveler',name:'여행자',role:'local',sprite:'resident652-1-0-0',x:x+40,y:y+130,line:'표지판 글씨를 누가 지웠을까요?'},
  {id:'local-retired',name:'은퇴한 상인',role:'local',sprite:'resident652-2-0-0',x:x-135,y:y+160,line:'은퇴해도 장부 보는 습관은 남네요.'},
  {id:'local-story',name:'마을 이야기꾼',role:'local',sprite:'resident652-3-0-0',x:x-50,y:y+170,line:'예전에 노파가 피자 냄새를 따라가는 걸 봤어요.'},
- {id:'local-merchant',name:'떠돌이 상인',role:'local',sprite:'resident652-4-0-0',x:x+90,y:y+185,line:'노란 손님에게 노란 물건을 팔면 기억해 준다던데요.'},
+ {id:'local-merchant',name:'동네 상인',role:'local',sprite:'resident652-4-0-0',x:x+90,y:y+185,line:'노란 손님에게 노란 물건을 팔면 기억해 준다던데요.'},
  {id:'local-elder',name:'오래된 주민',role:'local',sprite:'resident652-5-0-0',x:x-180,y:y+75,line:'직접 그린 물건을 팔면 꽤 특별한 기록이 남아요.'},
  {id:'local-taxi',name:'택시 기사',role:'taxi',sprite:'resident652-7-0-0',x:x+180,y:y+25,line:'지역 이동을 도와드립니다.'}
-,...(['move1','move2'].includes(area)?[{id:'stable',name:'마구간 상인',role:'mount',sprite:'resident652-6-0-0',x:x-220,y:y+190,line:'튼튼한 말을 판매합니다.'}]:[])
+,...(['move1','move2','central'].includes(area)?[{id:'stable',name:'마구간 상인',role:'mount',sprite:'resident652-6-0-0',x:x-(area==='central'?300:220),y:y+190,line:'튼튼한 말을 판매합니다.'}]:[])
 ].map((n,i)=>resident(area,n,i))}
 export const residents=districts.flatMap(districtRoster)
-for(const area of ['move1','move2']){
+for(const area of ['move1','move2','central']){
   const [x,y]=doorOf(area)
-  residents.push({id:'agent-'+area,area,name:area==='move1'?'왕국 이사 담당자':'마왕령 이사 담당자',job:'이사 담당자',personality:'꼼꼼함',role:'agent',sprite:'resident652-6-0-0',x:x+29,y:y+10,line:'상점을 옮길 곳을 정하셨나요?'})
+  residents.push({id:'agent-'+area,area,name:area==='central'?'중앙 이사 담당자':area==='move1'?'왕국 이사 담당자':'마왕령 이사 담당자',job:'이사 담당자',personality:'꼼꼼함',role:'agent',sprite:'resident652-6-0-0',x:x+29,y:y+10,line:'상점을 옮길 곳을 정하셨나요?'})
 }
 const [kx,ky]=pointOf('kingdom')
 residents.push(
   {id:'royal-hero',area:'kingdom',role:'hero',job:'용사',name:'왕국 용사 레온',sprite:'hero-0-0-0',personality:'성실함',x:kx-90,y:ky+80,line:'성 앞에서 기다리고 있었어요. 결혼 소식은 예식 담당자에게 물어보세요.'},
   {id:'royal-wedding',area:'kingdom',role:'wedding',job:'예식 담당자',name:'예식 담당자 리아',sprite:'resident652-2-0-0',personality:'차분함',x:kx+65,y:ky+104,line:'용사와 마왕의 딸의 결혼식 초대장을 확인해 드릴게요.'})
 export const homeServiceNPCs=(state,visible=()=>true)=>residents
+  .filter(n=>n.role!=='agent'||world(state).home==='home')
   .filter(n=>visible(n.x,n.y))
   .map(n=>({...wander(n,state),line:residentLine(state,n),quest:state.world64?.residents?.[n.id]?.quest||'available'}))
   .concat(roamingMerchants(state))
@@ -176,13 +178,14 @@ export function gateNear(state,p){return gates.find(g=>g.e.type!=='broken'&&g.e.
 export function entranceNear(p,city=false){return (city?['city']:LAND_IDS).map(id=>({id,d:distance(p,OPEN_VILLAGES.includes(id)?pointOf(id):doorOf(id))})).filter(n=>n.d<=40).sort((a,b)=>a.d-b.d)[0]?.id||null}
 // A walker can overlap the player even while idle.
 const solidNPC = n => ['king','leader','taxi','mount','guard'].includes(n.role);
-function wander(n,state){if(!state.fieldClock||solidNPC(n)||['agent','hero','wedding'].includes(n.role))return n;const seed=[...n.id].reduce((a,c)=>a+c.charCodeAt(0),0),t=state.fieldClock*.00065+seed,dx=Math.sin(t)*24,dy=Math.sin(t*.7)*18,q=[n.x+dx,n.y+dy];if(buildings.some(b=>Math.abs(q[0]-b.x)<b.w/2+19&&Math.abs(q[1]-b.y)<b.h/2+19)||fenceBlocked(state,q,12)||riverDist(q)<48||nearbyTrees(...q).some(t=>distance(q,[t.x,t.y])<25)||PATHS.some(e=>e.type==='road'&&roadDistance(q,e)<22))return n;return {...n,x:q[0],y:q[1],moving:true,frame:Math.floor(state.fieldClock/180)%2};}
-function roamingMerchants(state){if(!state.fieldClock||!canExplore(state))return [];return PATHS.filter(e=>e.type==='road'&&e.a!=='witch'&&e.b!=='witch').filter((_,i)=>i%4===1).map((e,i)=>{const k=Math.floor(e.samples.length*.2)+Math.floor(e.samples.length*.6*(.5+.5*Math.sin(state.fieldClock/12000+i))),p=e.samples[k];return {id:'roamer-'+i,name:'떠돌이 상인',role:'roamer',sprite:'resident652-1-1-'+Math.floor(state.fieldClock/180)%2,x:p[0],y:p[1],line:'여행 중 발견한 물건을 판매합니다.',moving:true}});}
+function wander(n,state){if(!state.fieldClock||solidNPC(n)||['agent','hero','wedding'].includes(n.role))return n;const seed=[...n.id].reduce((a,c)=>a+c.charCodeAt(0),0),t=state.fieldClock*.00065+seed,dx=Math.sin(t)*24,dy=Math.sin(t*.7)*18,q=[n.x+dx,n.y+dy];if(buildings.some(b=>Math.abs(q[0]-b.x)<b.w/2+19&&Math.abs(q[1]-b.y)<b.h/2+19)||fenceBlocked(state,q,12)||riverDist(q)<48||nearbyTrees(...q).some(t=>distance(q,[t.x,t.y])<25)||PATHS.some(e=>e.type==='road'&&roadDistance(q,e)<22))return n;return {...n,x:q[0],y:q[1],moving:true,frame:Math.floor((state.fieldClock||0)/180)%2};}
+function roamingMerchants(state){if(!canExplore(state))return [];return PATHS.filter(e=>e.type==='road'&&e.a!=='witch'&&e.b!=='witch').filter((_,i)=>i%4===1).slice(0,3).map((e,i)=>{const k=Math.floor(e.samples.length*.2)+Math.floor(e.samples.length*.6*(.5+.5*Math.sin((state.fieldClock||0)/12000+i))),p=e.samples[k];return {id:'roamer-'+i,name:'떠돌이 상인',role:'roamer',sprite:'resident652-1-1-'+Math.floor((state.fieldClock||0)/180)%2,x:p[0],y:p[1],line:'여행 중 발견한 물건을 판매합니다.',moving:true}});}
 export function fieldBlocked(state,p,profile=profileFor(state),from=null){
  const [x,y]=p,r=profile.radius,city=world(state).location==='city';
  if(x<r+12||x>FIELD_W-r-12||y<r+15||y>FIELD_H-r-12)return true;
  if(city){const [cx,cy]=pointOf('city');return Math.abs(x-cx)>135-r||Math.abs(y-cy)>110-r;}
 
+ if(x>484-r&&x<788+r&&y<240+r)return true;
  if(fenceBlocked(state,p,r))return true;
  if(sentries.some(g=>Math.abs(g.post[0]-x)<r+9&&Math.abs(g.post[1]-y)<r+9&&guardLocked(state,g)))return true;
  if(wallAt(p,r))return true;
@@ -197,6 +200,12 @@ export function fieldBlocked(state,p,profile=profileFor(state),from=null){
  return false;
 }
 export function stepField(state,pos,dx,dy,dt,profile=profileFor(state)){
+ const length=Math.min(.05,dt)*profile.speed*(1+(Number(state.speed)||0)*.08)
+ if(length>7&&!fieldBlocked(state,pos,profile)){
+   const steps=Math.ceil(length/7)
+   for(let i=0;i<steps;i++)pos=stepField(state,pos,dx,dy,Math.min(.05,dt)/steps,profile)
+   return pos
+ }
  if(!dx&&!dy)return pos;const mag=Math.hypot(dx,dy)||1,step=Math.min(.05,dt)*profile.speed*(1+(Number(state.speed)||0)*.08),vx=dx/mag*step,vy=dy/mag*step;
  const full=[pos[0]+vx,pos[1]+vy];if(!fieldBlocked(state,full,profile,pos))return full;
  const px=[pos[0]+vx,pos[1]];if(!fieldBlocked(state,px,profile,pos))return px;

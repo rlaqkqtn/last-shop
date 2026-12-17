@@ -1,4 +1,4 @@
-import {leftVillage,sideRoom,sideBuildings,canVisitRoad} from './sideVillages.js'
+import {leftVillage,canVisitRoad} from './sideVillages.js'
 import {serviceAt} from './world53.js'
 import {cityBlocked} from './cityLife.js'
 import {officialBlocked} from './officialLayout.js'
@@ -15,7 +15,6 @@ export function blocked(room,x,y,c={}){
  if(room==='secret')return hit(315,48,445,160)
  if(room==='deliveryYard')return hit(161,66,319,143)||x<30||x>450
  if(room==='facility')return hit(125,40,355,108)||hit(35,165,107,205)||hit(373,165,445,205);
- if(sideRoom(room))return hit(181,45,299,125)||sideBuildings.some(b=>hit(b.x,b.y,b.x+b.w,b.y+b.h));
  if(room==='pigVillage')return hit(181,45,299,125);
  if(room==='weddingHall')return hit(175,35,305,88)
  if(room==='castle'||room==='bananaCastle')return hit(181,45,299,125)
@@ -37,14 +36,14 @@ export function portalAt(room,p,c={}){
  if(room==='shop'){if(c.night&&y>=260&&near(200,25))return ['town','down'];if(x<=25&&y>=108&&y<=128)return ['warehouse','left']}
  if(room==='warehouse'){if(y>=190&&near(150,23))return ['exit','down'];if(y>=182&&near(232,21))return ['deliveryEntry','down'];}
  if(room==='town'){if(c.atHome&&near(92,35)&&y>=386&&y<=420)return ['townExit','up'];if(near(360,35)&&y>=438&&canVisitRoad(c))return ['crossroads','down'];if(near(360,25)&&y<=104)return ['bazaar','up'];if(near(125,24)&&y>=147&&y<=160)return ['official','up'];if(c.wedding&&near(595,32)&&y>=147&&y<=168)return ['wedding','up']}
- if(room==='crossroads'){if(!c.endless&&c.oldTown&&c.rearPath&&near(390,20)&&y<=101)return ['castleRear','up'];if(near(240,25)&&y<=101)return ['roadBack','up'];if(canVisitRoad(c)&&y>=178&&y<=244&&x<=28&&(!c.endless||c.townRegion>=2))return [leftVillage(c.townRegion||0),'left'];if(!c.endless&&(c.oldTown||c.townRegion===1)&&y>=178&&y<=244&&x>=452)return ['castle','right'];if(c.fridge&&(c.oldTown||c.townRegion===1)&&near(240,25)&&y>=296)return ['city','down']}
+ if(room==='crossroads'){if(!c.endless&&c.oldTown&&c.rearPath&&near(390,20)&&y<=101)return ['castleRear','up'];if(near(240,25)&&y<=101)return ['roadBack','up'];if(canVisitRoad(c)&&y>=178&&y<=244&&x<=28&&!c.endless&&(c.townRegion||0)<2)return [leftVillage(c.townRegion||0),'left'];if(!c.endless&&(c.oldTown||c.townRegion===1)&&y>=178&&y<=244&&x>=452)return ['castle','right'];if(c.fridge&&(c.oldTown||c.townRegion===1)&&near(240,25)&&y>=296)return ['city','down']}
  if((room==='town'||room==='city')&&serviceAt(room,c.townRegion||0,p)&&y<=serviceAt(room,c.townRegion||0,p).y+serviceAt(room,c.townRegion||0,p).h+13)return ['facilityEntry','up'];
  if(room==='official'&&near(240,28)&&y>=295)return ['officialExit','down']
  if(room==='bazaar'){if(near(240,28)&&y>=295&&c.night)return ['bazaarExit','down'];if(c.tunnel&&c.atHome&&x<=70&&y>=274)return ['tunnelReturn','down']}
  if(room==='secret'&&near(240,28)&&y>=295)return ['secretExit','down']
  if(room==='deliveryYard'){if(near(240,28)&&y>=295)return ['deliveryBack','down'];if(c.secretOpen&&x<=35&&y>=170&&y<=220)return ['secretEntry','left'];if(c.tunnel&&x>=438&&y>=260)return ['bazaarTunnel','right']}
  if(room==='weddingHall'&&near(240,28)&&y>=295)return ['weddingExit','down']
- if(['castle','bananaCastle','city','pigVillage','facility','robotVillage','mirrorVillage'].includes(room)&&near(240,28)&&y>=295)return [room==='facility'?'facilityBack':room==='city'?'cityBack':'castleBack','down']
+ if(['castle','bananaCastle','city','pigVillage','facility'].includes(room)&&near(240,28)&&y>=295)return [room==='facility'?'facilityBack':room==='city'?'cityBack':'castleBack','down']
  return null
 }
 export const directionHeld=(keys,dir)=>({up:['w','arrowup'],down:['s','arrowdown'],left:['a','arrowleft'],right:['d','arrowright']}[dir]||[]).some(k=>keys.has(k))

@@ -60,3 +60,12 @@
 
 ## 엔딩 연결 부분 수정
 ENDING_REPORT.md 참조. Node 테스트 48/48 통과, 빌드 및 브라우저 검증 미완료.
+
+## 2026-12-17 · 안정화 개발판 05
+
+- git status -sb, git diff --stat, git diff --cached --stat, git ls-remote origin HEAD 확인. 원격과 로컬 8b89c90 일치, 시작 시 변경 없음. GitHub 푸시와 배포 미실행.
+- handoff/STABILITY_05.md에 항목별 파일, 원인, 임시값, 수정 및 검증 범위를 기록했다. package.json, package-lock.json, App.jsx 표시를 개발판 05로 맞췄다.
+- 기존 node --test tests/*.test.mjs 48/48. 버전 정규식의 0.66 상한으로 1회 실패하여 tests/cinema59.test.mjs에 개발판 형식과 0.67을 추가했다. tests/districts.test.mjs는 모든 NPC 유지 검사를 일반 주민에게 유지하고 완료된 지점 담당자 부재를 검사한다. tests/village67.test.mjs에서 실제 편집 프레임을 명시했다. tests/commerce67.test.mjs와 tests/stability67.test.mjs에서 예산, 시계, 보행, 부탁, 양쪽 이사와 제단, 숲, 전리품을 검사한다. 최종 55/55 통과.
+- tests/browser04.mjs, tests/browser67.mjs 확장. 샌드박스 Chrome GPU 초기화 실패 후 임시 프로필로 권한 승인 실행. 병렬 실행 시간 초과, 충돌 지형에 둔 테스트 좌표, 8일차 선택과 새벽 연출 대기 누락을 수정했다. node tests/browser67.mjs, node tests/browser67.mjs --integration, node tests/browser67.mjs --integration --mobile 순차 실행 모두 통과. 창 옵션은 1440×800 및 420×860.
+- npm.cmd run build 성공. JS 607.93 kB 번들 경고. git diff --check 통과. 소스 ZIP은 추적 파일과 새 소스·테스트·보고서로 구성하고 기존 ZIP 및 개인 데이터는 제외한다.
+- 다음 검증은 실사용 저장, 전체 화면 전환, 모든 NPC의 시각 확인, 숲 엔딩 포함 장기 회차다.

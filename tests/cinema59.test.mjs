@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {ENDING_SCENES} from '../src/endingScenes56.js';
 const read=n=>readFileSync(new URL('../'+n,import.meta.url),'utf8');
-assert.match(JSON.parse(read('package.json')).version,/^0\.(59|60|61|62|63|64|65|66)\.[0-9]+$/);
+assert.match(JSON.parse(read('package.json')).version,/^0\.(59|60|61|62|63|64|65|66|67)\.[0-9]+(?:-dev\.[1-9][0-9]*)?$/);
 assert.equal(Object.keys(ENDING_SCENES).length,31);
 const c=read('src/Cinematics.jsx'),a=read('src/App.jsx'),f=read('src/celebration56.jsx');
 assert(c.includes('elapsed>=duration')&&c.includes('done||paused')&&c.includes('PauseContext.Provider'));

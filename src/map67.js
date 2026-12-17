@@ -4,8 +4,8 @@ import map from '../handoff/WORLD_MAP.json' with {type:'json'}
 export const tile=24
 // Tile centres of the numbered beige districts. The two forest landmarks are provisional.
 export const centres={
-  home:[84,187],move1:[80,93],move2:[190,113],banana:[223,82],carrot:[155,41],
-  kingdom:[26,21],pig:[30,133],castle:[233,168],apple:[186,227],
+  central:[128,128],home:[84,187],move1:[80,93],move2:[190,113],banana:[223,82],carrot:[155,41],
+  kingdom:[26,21],pig:[30,133],castle:[233,168],apple:[202,229],
   witch:[124,238],tree:[225,40]
 }
 export const toField=([x,y])=>[(x+.5)*tile,(y+.5)*tile]

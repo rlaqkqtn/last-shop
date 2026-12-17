@@ -15,7 +15,7 @@ for(let r=0;r<4;r++)for(let day=1;day<=100;day++){
  for(const job of JOBS){const goods=goodsForJob(job,day,r,1);for(const icon of goods){assert(JOB_GOODS[job].includes(icon));assert(icon==='icon-banana'||pool.includes(icon));assert(officialGoods(day,r).some(x=>x.icon===icon));if(!r&&unlockDay(icon)>1)assert(day>unlockDay(icon));n++}}
  for(let i=0;i<20;i++){const d=chooseJobDemand(day,r,1);assert(d.goods.includes(d.icon));assert(JOB_GOODS[d.job].includes(d.icon));assert(acceptsItem({job:d.job,preference:d.icon}, {icon:d.icon}));n++}
 }
-for(const [icon,d] of [['icon-armor',3],['icon-potion-red',5],['icon-staff',7],['icon-book',7],['icon-potion-blue',7],['icon-mace',10],['icon-shuriken',10],['icon-talisman',10],['icon-pizza',14],['icon-ticket',14]]){assert(!demandPool(d,0).includes(icon));assert(demandPool(d+1,0).includes(icon))}
+for(const [icon,d] of [['icon-armor',3],['icon-potion-red',4],['icon-staff',8],['icon-book',10],['icon-potion-blue',8],['icon-mace',17],['icon-shuriken',12],['icon-talisman',15],['icon-pizza',19],['icon-ticket',22]]){assert(!demandPool(d,0).includes(icon));assert(demandPool(d+1,0).includes(icon))}
 assert(!eligibleJobs(1).some(j=>j.job==='마법사'))
 assert(!acceptsItem({job:'기사',preference:'icon-staff'},{icon:'icon-staff'}));assert(acceptsItem({poor:true},{icon:'icon-staff'}));assert(acceptsItem({personality:'바나나'},{icon:'icon-staff'}))
 assert(!canMeetOldWoman({day:4,firstBossCleared:true}));assert(canMeetOldWoman({day:5,firstBossCleared:true}));assert(!canMeetOldWoman({day:5,firstBossCleared:false}))

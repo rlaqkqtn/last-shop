@@ -3,7 +3,7 @@ export const newStats=()=>({sales:{},gifts:0,haggles:0,crafted:{},customSale:fal
 export const stats=s=>({...newStats(),...s.progress})
 export function tradeProgress(s,item,served,poor,high=false,timeout=false){const p=stats(s);return {...p,missed:p.missed+Number(timeout),unserved:p.unserved+Number(!served),dailyServed:p.dailyServed+Number(served),dailySales:p.dailySales+Number(served&&!poor),gifts:p.gifts+Number(served&&poor),haggles:p.haggles+Number(served&&!poor&&high),sales:served&&!poor?{...p.sales,[item.icon]:(p.sales[item.icon]||0)+1}:p.sales,customSale:p.customSale||!!(served&&!poor&&s.designs?.[item.id])}}
 export function dayProgress(s){const p=stats(s);return {...p,dryDays:p.dailySales===0?p.dryDays+1:0,perfectDay:p.perfectDay||s.dailyVisitors>0&&p.dailyServed===s.dailyVisitors,dailyServed:0,dailySales:0}}
-export const lastCustomer=s=>!s.endless&&!s.tutorial&&s.progressTracked&&s.day===30&&s.wins===30&&s.losses===0&&s.rating>=5&&s.soldCount>=100&&stats(s).missed===0&&stats(s).unserved===0
+export const lastCustomer=s=>s.endingId==='lastCustomer'||!!s.endingQueue?.includes('lastCustomer')
 export const visit=(s,r)=>({...s,progress:{...stats(s),visited:[...new Set([...stats(s).visited,r])]}})
 export const sign=(s,k)=>({...s,progress:{...stats(s),signs:[...new Set([...stats(s).signs,k])]}})
 export const allVisited=s=>stats(s).visited.length>=4

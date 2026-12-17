@@ -15,12 +15,12 @@ export function NightField({cx,cy,visible,city}){
     <defs>
       <radialGradient id="night-lamp"><stop stopColor="#ffda87" stopOpacity=".5"/><stop offset="1" stopColor="#feb354" stopOpacity="0"/></radialGradient>
       <radialGradient id="lamp-cut"><stop stopColor="black"/><stop offset="1" stopColor="white"/></radialGradient>
-      <mask id="blue-hour" maskUnits="userSpaceOnUse" x={cx} y={cy} width={VIEW_W} height={VIEW_H}>
-        <rect x={cx} y={cy} width={VIEW_W} height={VIEW_H} fill="white"/>
+      <mask id="blue-hour" maskUnits="userSpaceOnUse" x={cx-2} y={cy-2} width={VIEW_W+4} height={VIEW_H+4}>
+        <rect x={cx-2} y={cy-2} width={VIEW_W+4} height={VIEW_H+4} fill="white"/>
         {lights.map(([x,y],i)=><circle key={i} cx={x} cy={y} r="91" fill="url(#lamp-cut)"/>)}
       </mask>
     </defs>
-    <rect x={cx} y={cy} width={VIEW_W} height={VIEW_H} mask="url(#blue-hour)" fill="#071641" opacity=".58"/>
+    <rect x={cx-2} y={cy-2} width={VIEW_W+4} height={VIEW_H+4} mask="url(#blue-hour)" fill="#071641" opacity=".58"/>
     {lights.map(([x,y],i)=><g key={i}><circle cx={x} cy={y} r="82" fill="url(#night-lamp)"/>
       <rect x={x-5} y={y-6} width="10" height="12" fill="#fff1ae" stroke="#a26b36" strokeWidth="2"/></g>)}
   </g>

@@ -21,7 +21,7 @@ export function monsterVisitor(s,h,rng=Math.random){
   const [name,favorite,story]=species[i]
   const [personality,max,request]=pick(characters,rng)
   const jobs=eligibleJobs(s.day,region,marketSince(s)).filter(j=>j.job!=='바나나')
-  const {job,goods}=pick(jobs,rng)
+  const {job,goods}=pick(jobs,rng)||{job:'보급병',goods:['icon-banana']}
   const preference=goods.includes(favorite)&&rng()<.6?favorite:
     personality==='성급함'?goods[0]:pick(goods,rng)
   const extra=goods.filter(icon=>icon!==preference)
@@ -36,7 +36,7 @@ export function monsterVisitor(s,h,rng=Math.random){
 }
 
 // The second item has a fixed price. The main item retains its negotiated price.
-export function extraOffer(s,h,item,price){
+export function bundleQuote(s,h,item,price){
   if(!h?.monster || !h.secondary || s.ended || !item?.stock || item.icon!==h.preference ||
      !Number.isSafeInteger(price) || price<1) return null
   const region=shopRegion(s)
@@ -45,5 +45,10 @@ export function extraOffer(s,h,item,price){
   const extra=s.items.find(x=>x.icon===h.secondary && x.id!==item.id && valid(x) && !x.element)
   if(!extra) return null
   const amount=initialSale(extra,region)
-  return price+amount<=h.gold?{id:extra.id,name:extra.name,amount}:null
+  return {id:extra.id,name:extra.name,amount,affordable:price+amount<=h.gold}
+}
+
+export function extraOffer(s,h,item,price){
+  const quote=bundleQuote(s,h,item,price)
+  return quote?.affordable?quote:null
 }

@@ -4,7 +4,7 @@ const bonuses=[[4,4],[2,6],[8,0],[7,1],[8,0],[5,2],[10,1],[3,5],[3,2],[4,2],[8,3
 export function memberFor(hero,gear={}){
  const banana=hero.personality==='바나나'||hero.banana||hero.i===11
  const [atk,def]=bonuses[hero.i]||[0,0]
- const base={name:hero.name,i:hero.i,job:hero.job||JOBS[hero.i]||'용사',hp:120,max:120,atk:20,def:3,potion:false,equipped:false,...gear}
+ const base={monster:!!hero.monster,name:hero.name,i:hero.i,job:hero.job||JOBS[hero.i]||'용사',hp:120,max:120,atk:20,def:3,potion:false,equipped:false,...gear}
  return banana?{...base,hp:180,max:180,atk:Math.max(55,base.atk+22),def:Math.max(12,base.def+8),innate:true,utility:false}:{...base,atk:base.atk+atk,def:base.def+def}
 }
 export function rollWedding(s,rng=Math.random){
