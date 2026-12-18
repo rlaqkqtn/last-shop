@@ -84,8 +84,9 @@ export const guardNeeds={
   apple:['icon-book','마법 책'],
   kingdom:['icon-armor','갑옷'],castle:['icon-potion-blue','마나 포션']
 }
+export const guardPending=(s,id)=>!!guardNeeds[id] && has(s,'request-'+id) && !has(s,'trust-'+id)
 export function helpGuard(s,id){
-  if(!guardNeeds[id] || !entryReason(s,id) || s.ended || !isRest(s.day))return s
+  if(!guardPending(s,id) || s.ended || !isRest(s.day))return s
   const item=s.items?.find(x=>x.icon===guardNeeds[id][0] && x.stock>0 &&
     !x.element && !Object.values(s.equipment||{}).includes(x.id))
   if(!item)return s

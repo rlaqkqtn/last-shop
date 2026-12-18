@@ -17,6 +17,9 @@ export function recordRaid(s,boss,won,offers=[],rng=Math.random){
  return rollWedding({...s,retained,rating:!won&&boss.isBoss?Math.max(0,(s.rating||0)-2.5):s.rating,
   raidResults:{...s.raidResults,[s.day]:won?'win':'loss'},dayResult:won?'win':'loss',party:[],wins:(s.wins||0)+Number(won),losses:(s.losses||0)+Number(!won),bossWins:(s.bossWins||0)+Number(won&&boss.isBoss),firstBossCleared:!!s.firstBossCleared||!!(won&&boss.isBoss&&(boss.g===1||s.firstBossPending)),firstBossPending:!boss.isBoss&&!!s.firstBossPending,gold:s.gold+(won?100+boss.g*80:0),pendingOffers:won?offers:[],lootDraft:null},rng)
 }
+export function purchaseQuantity(offer,gold,price=offer.market){
+ return Math.max(1,Math.min(offer.quantity,Math.floor(gold/price)))
+}
 export function resolveOffer(s,offer,quantity=0,price=0,ratingDelta=0){
  if(s.ended||!offer||s.pendingOffers?.[0]!==offer||!Number.isInteger(quantity)||quantity<0||quantity>offer.quantity||!Number.isSafeInteger(price)||price<0||quantity>0&&price===0||s.gold<quantity*price)return s
  return {...s,pendingOffers:s.pendingOffers.slice(1),lootDraft:null,gold:s.gold-quantity*price,rating:Math.max(0,Math.min(5,s.rating+ratingDelta)),lootIntroSeen:s.lootIntroSeen||quantity>0,lootItems:quantity?[...s.lootItems,{id:offer.id,name:lootNames[offer.id],value:offer.market,qty:quantity,acquiredDay:s.day}]:s.lootItems}

@@ -39,8 +39,9 @@ export function VillageSign({sign,label,palette,locked}) {
   </g>
 }
 
-export function Sentry({post,locked}){
+export function Sentry({post,locked,request}){
   return <g transform={'translate('+post.join(' ')+')'} shapeRendering="crispEdges">
+    {request&&<text y="-60" textAnchor="middle" fontSize="16" fill="#ffdc74" stroke="#30233d" strokeWidth="3" paintOrder="stroke">{request}</text>}
     <ellipse rx="16" ry="5" fill="#342936" opacity=".32"/>
     <image href={import.meta.env.BASE_URL+'pixel/resident652-7-0-0.png'} x="-17" y="-48" width="34" height="48"/>
     <path d="M-16 0V-51" stroke="#553c24" strokeWidth="4"/>

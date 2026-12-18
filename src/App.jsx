@@ -1,3 +1,4 @@
+import {purchaseQuantity} from './transactions.js'
 import {Workshop} from './Workshop.jsx'
 import {learnRecipe} from './workshop.js'
 import {bossDate,guestVisit,guestDay,bossDay} from './calendar.js'
@@ -273,7 +274,7 @@ function MerchantSprite({player,state}){const customSide=state.appearance?.frame
   const sprite=merchantSprite(customSide?(player.flip?'left':'right'):player.dir,pose.frame,state.appearance)
   return state.demonEquipped?<DemonArmor className="sprite demon-world" style={style} dir={player.dir}/>:<>
     <img className="sprite" style={pose.mirrorFeet?{...style,clipPath:'inset(0 0 13% 0)'}:style} src={sprite} alt="상점주인"/>
-    {pose.mirrorFeet && <img className="sprite" style={{...style,clipPath:'inset(87% 0 0 0)',transform:'translate(-50%,-100%) scaleX(-1)'}} src={sprite} alt=""/>}
+    {pose.mirrorFeet && <img className="sprite" style={{...style,clipPath:'inset(87% 0 0 0)',transform:style.transform+' scaleX(-1)'}} src={sprite} alt=""/>}
     {weapon&&<span className='player-equipped' style={{left:player.x+9,top:player.y-17}}><Icon item={weapon} designs={state.designs}/></span>}</>}
 
 function Icon({ item, designs }) {
@@ -635,7 +636,7 @@ export default function App() {
     setLootQueue([])
     setPendingTeam([])
     tradeLock.current=false; resultLock.current=false; dayLock.current=false; lootLock.current=false;
-    if(!training&&!reset&&selected.pendingOffers?.length){const [first,...rest]=selected.pendingOffers;setLootOffer(first);setLootQueue(rest);setLootPrice(selected.lootDraft?.price??initialLoot(first));setLootPatience(selected.lootDraft?.patience??100);setLootQty(Math.min(first.quantity,Math.max(1,selected.lootDraft?.qty??1)));setModal('loot')}
+    if(!training&&!reset&&selected.pendingOffers?.length){const [first,...rest]=selected.pendingOffers;setLootOffer(first);setLootQueue(rest);setLootPrice(selected.lootDraft?.price??initialLoot(first));setLootPatience(selected.lootDraft?.patience??100);setLootQty(Math.min(first.quantity,Math.max(1,selected.lootDraft?.qty??purchaseQuantity(first,selected.gold))));setModal('loot')}
     setPlayer({ x: 200, y: 118, dir: 'front', flip: false, frame: 0 })
     setScreen('shop')
   }
@@ -832,9 +833,9 @@ export default function App() {
         leaveLine = '이건 내가 찾던 물건이 아니야.'
         message='선호하는 물건이 아니어서 구매하지 않았습니다.'
       } else if (!hero.poor && !freePig && price > saleLimit(hero, chosen, state.rating, state.haggle)) {
-        ratingDelta = -0.1
-        leaveLine = lineFor(hero, chosen, false)
-        message = '가격이 너무 높아 다른 상점으로 떠났습니다. 평판 -2%p'
+        tradeLock.current=false
+        announce("현재 지불 한도를 초과했습니다. 가격을 낮춰 주세요.")
+        return
       } else {
         equipped = true
         if (isBanana(hero)) ratingDelta = bananaRatingBonus(chosen)
@@ -975,7 +976,7 @@ export default function App() {
       if(!queue.length){setBattle(null);setModal('');return}
       setLootQueue(queue.slice(1))
       setLootOffer(queue[0])
-      setLootPrice(initialLoot(queue[0])); setLootPatience(100); setLootQty(1)
+      setLootPrice(initialLoot(queue[0])); setLootPatience(100); setLootQty(purchaseQuantity(queue[0],state.gold))
       setModal('loot')
       setBattle(null)
       return
@@ -995,7 +996,7 @@ export default function App() {
     lootLock.current=true
     setData(s=>resolveOffer(s,lootOffer,lootQty,lootPrice,.05))
     setNote(`${lootOffer.owner}에게서 ${lootOffer.name} ${lootQty}개 매입 완료 (${lootPrice * lootQty} G)`)
-    advanceLootFlow()
+    advanceLootFlow(state.gold-lootPrice*lootQty)
   }
 
   function forge(x,y){if(!tutorial&&state.designs?.[x.id]&&state.gold>=forgeCost(x,y,state.smith)&&x.stock>0)commitDesign(y.id,state.designs[x.id]);setData(s=>afterSuccess(s,forgeItem(s,x.id,y.id),'forge'));setDesignId(y.id);setNote(y.name+' 제작 · 디자인 계승')}
@@ -1010,12 +1011,12 @@ export default function App() {
     advanceLootFlow()
   }
 
-  function advanceLootFlow() {
+  function advanceLootFlow(balance=state.gold) {
     if (lootQueue.length) {
       const next = lootQueue[0]
       setLootQueue((q) => q.slice(1))
       setLootOffer(next)
-      setLootPrice(initialLoot(next)); setLootPatience(100); setLootQty(1)
+      setLootPrice(initialLoot(next)); setLootPatience(100); setLootQty(purchaseQuantity(next,balance))
     } else {
       setLootOffer(null)
       setModal('');setBattle(null);setNote(story64&&nightDue(state)?"공략 정산 중 · 곧 몬스터 영업 시작":"공략 종료 · 마을과 시장에서 구매할 수 있습니다.")
@@ -1038,7 +1039,7 @@ export default function App() {
           <button disabled={!canContinue} onClick={()=>start(false)}>스토리 이어하기</button>
           <button disabled={!unlockedModes||!endlessData||endlessData.ended} onClick={()=>start(false,false,'endless')}>무한 모드 이어하기</button>
           <button onClick={()=>setModal('records')}>무한 모드 최고 기록</button>
-          <button onClick={()=>{setHint(null);setModal('archive')}}>엔딩 아카이브 · {ENDINGS.filter(e=>archive[e[0]]).length}/{ENDINGS.length}</button><button onClick={()=>setModal('achievements')}>도전과제 · {ACHIEVEMENTS.filter(a=>badges[a[0]]).length}/{ACHIEVEMENTS.length}</button>{trueReady&&!archive.trueShop&&<button onClick={()=>{setModal('trueShop')}}>마지막 장부</button>}<button onClick={()=>setModal('settings')}>설정</button><small title={packageInfo.version}>v0.67 개발판 06</small>
+          <button onClick={()=>{setHint(null);setModal('archive')}}>엔딩 아카이브 · {ENDINGS.filter(e=>archive[e[0]]).length}/{ENDINGS.length}</button><button onClick={()=>setModal('achievements')}>도전과제 · {ACHIEVEMENTS.filter(a=>badges[a[0]]).length}/{ACHIEVEMENTS.length}</button>{trueReady&&!archive.trueShop&&<button onClick={()=>{setModal('trueShop')}}>마지막 장부</button>}<button onClick={()=>setModal('settings')}>설정</button><small title={packageInfo.version}>v0.67 개발판 07</small>
         </section>
       ) : (
         <>
@@ -1096,7 +1097,7 @@ export default function App() {
                 <div className='delivery-yard-fence left'/><div className='delivery-yard-fence right'/>
                 <div className='delivery-yard-path'/><div className='delivery-yard-lamp left'/><div className='delivery-yard-lamp right'/>
                 <div className='delivery-platform frame'><b>배송 수령대</b>{readyParcels(state).length>0?<div className='parcel-crates'>{Array.from({length:Math.min(4,readyParcels(state).reduce((n,o)=>n+o.qty,0))},(_,i)=><img key={i} src={art('crates')} alt='배송 상자'/>)}</div>:<div className='parcel-empty'>아직 도착한 상자가 없다.</div>}<small>{readyParcels(state).reduce((n,o)=>n+o.qty,0)}개 도착 · 운반 {carriedCount(state)}/{carryLimit(state)} · E</small></div>
-                {oldWomanAvailable&&<small className='plaque'>노파의 숲에서 포탈 옆 노파를 만나세요.</small>}{tunnelReady&&<div className='yard-tunnel frame'>땅굴 →</div>}<div className='delivery-yard-info plaque'>주문 배송 · {night?'야간':'주간'}</div><div className='adventure-exit plaque'>창고로 돌아가기 ↓</div><PlayerSprite player={player} state={state}/>
+                {tunnelReady&&<div className='yard-tunnel frame'>땅굴 →</div>}<div className='delivery-yard-info plaque'>주문 배송 · {night?'야간':'주간'}</div><div className='adventure-exit plaque'>창고로 돌아가기 ↓</div><PlayerSprite player={player} state={state}/>
               </>) : room==='weddingHall' ? (<><WeddingHall region={townRegion} attended={!!state.wedding?.attended} onAttend={()=>{if(weddingPending)setModal('wedding')}}/><PlayerSprite player={player} state={state}/></>) : room==='town' ? (<>
                 <ForestBorder town/><div className="town-title plaque">{daylight64?'낮의 마을':'밤의 마을'} · {regions[townRegion].name}</div>{state.fridge&&(oldTown||townRegion===1)&&<div className="town-tracks" aria-label="타이어 자국"/>}
                 {[{x:125,name:'공식 상회',sub:'상품 구매 · 정가 매각 · 이전'},{x:595,name:'결혼식장',sub:weddingPending&&townRegion===weddingRegion?'초대받은 결혼식':'오늘은 조용하다'}].map(v=><div className="town-building" key={v.name} style={{left:v.x}}><div className="town-roof"/><b>{v.name}</b><span>{v.sub}</span><div className="town-door"/></div>)}
@@ -1238,7 +1239,8 @@ export default function App() {
                   {!hero.poor&&hero.oldItem&&<div className="frame used-offer"><b>기존 물건 매입 제안</b><Icon item={hero.oldItem}/><p>{hero.oldItem.name} · 남은 상태 {hero.oldItem.condition}%</p><label><input type="checkbox" checked={buyOld} onChange={e=>setBuyOld(e.target.checked)}/> {usedBuyPrice(hero.oldItem)} G에 매입하기</label>{buyOld&&<p>판매와 동시에 정산: {price-usedBuyPrice(hero.oldItem)>=0?'+':''}{price-usedBuyPrice(hero.oldItem)} G</p>}</div>}
                   <div className="trade-actions">
                     <button disabled={!chosen || !likes(hero,chosen) || !Number.isSafeInteger(price) || price<=0 || (buyOld&&hero.oldItem&&state.gold+price<usedBuyPrice(hero.oldItem))} onClick={() => finishTrade(true)}>{hero.poor?"무료로 증정":"판매하기"}</button>
-                    {extra&&likes(hero,chosen)&&<><button disabled={!extra.affordable} onClick={()=>finishTrade(true,false,false,true)}>{extra.name} 포함 2개 판매 · {price+extra.amount} G{!extra.affordable?' · 예산 초과':''}</button><button disabled={price<=initialSale(chosen,productRegion)} onClick={()=>setPrice(p=>Math.max(initialSale(chosen,productRegion),p-stepFor(chosen.price,state.haggle)))}>가격 낮추기</button></>}
+                    {extra&&likes(hero,chosen)&&<><button disabled={!extra.affordable} onClick={()=>finishTrade(true,false,false,true)}>{extra.name} 포함 2개 판매 · {price+extra.amount} G{!extra.affordable?' · 예산 초과':''}</button></>}
+                    {!hero.poor&&chosen&&likes(hero,chosen)&&<button disabled={price<=initialSale(chosen,productRegion)} onClick={()=>setPrice(p=>Math.max(initialSale(chosen,productRegion),p-stepFor(chosen.price,state.haggle)))}>가격 낮추기</button>}
                     {hero.pig&&food(chosen)&&<button onClick={()=>finishTrade(true,false,true)}>음식 무료로 주기</button>}<button onClick={() => finishTrade(false)}>그냥 보내기</button>
                   </div>
                 </div>
@@ -1363,7 +1365,7 @@ export default function App() {
                   <p>개당 시장 예상가 {lootOffer.market} G · 보유 수량 {lootOffer.quantity}개</p>
                   <div className="frame loot-warning">{!state.lootIntroSeen?'첫 전리품 매입 안내: ':''}{state.fridge?'김치 냉장고 가동 중 · 신선한 전리품은 부패하지 않습니다.':'전리품은 매입 후 3일이 지나면 개별적으로 30% 확률로 썩으며 이후 하루마다 5%p 증가합니다. 썩은 전리품은 10 G에만 팔 수 있습니다.'}</div>
                   <div className="trade-actions"><button disabled={lootQty<=1} onClick={()=>setLootQty(q=>Math.max(1,q-1))}>−</button><strong>{lootQty} / {lootOffer.quantity}개</strong><button disabled={lootQty>=lootOffer.quantity} onClick={()=>setLootQty(q=>Math.min(lootOffer.quantity,q+1))}>+</button></div>
-                  <button onClick={()=>setLootQty(Math.max(1,Math.min(lootOffer.quantity,Math.floor(state.gold/lootPrice))))}>가능한 만큼 매입 수량 선택</button><p>총 매입가 {lootPrice*lootQty} G · 보유 {goldLabel} G</p>
+                  <button onClick={()=>setLootQty(purchaseQuantity(lootOffer,state.gold,lootPrice))}>가능한 만큼 매입 수량 선택</button><p>총 매입가 {lootPrice*lootQty} G · 보유 {goldLabel} G</p>
                   <div className="frame haggle"><strong>개당 {lootPrice} G</strong><div>인내심 {lootPatience}%</div><progress max="100" value={lootPatience}/><button onClick={lowerLoot}>매입가 감소 -{stepFor(lootOffer.market,state.haggle)} G</button></div>
                   <div className="trade-actions">
                     <button disabled={state.gold<lootPrice*lootQty} onClick={confirmLootBuy}>매입하기</button>

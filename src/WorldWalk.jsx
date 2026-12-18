@@ -16,7 +16,7 @@ import {customAvatarURL} from './avatar57.js';
 import {DEFAULT_KEYS,keyHeld,keyLabel} from './debug62.js';
 import {AREA_STYLES,FIELD_W,FIELD_H,VIEW_W,VIEW_H,MAP_SCHEMA,pointOf,PATHS,bridges,buildings,trees,gates,gateNear,entranceNear,stepField,spawnAt,savedPosition,cameraOf,distance,OPEN_VILLAGES,fieldNPCs,villageNear,npcNear,fences,fenceSegments,villageGateNear,serviceNear,homeServiceNPCs,localNear,visibleNPCs,hostileAt,ancientAnchor} from './field65.js';
 import {FruitHouse,AncientTree,FieldResident,VillageDetails} from './FieldArt652.jsx';
-import {entryReason} from './world64.js';
+import {entryReason,guardPending,guardNeeds} from './world64.js';
 import {mounts} from './progression66.js';
 const art=n=>import.meta.env.BASE_URL+'pixel/'+n+'.png';
 export const point=k=>miniPoint(pointOf(k));
@@ -28,8 +28,17 @@ export function MiniMap64({state,position}){const w=world(state),pos=position||w
 const dirs=['up','down','left','right'];
 function movement(held,bind){return [+keyHeld(held,bind,'right')-+keyHeld(held,bind,'left'),+keyHeld(held,bind,'down')-+keyHeld(held,bind,'up')];}
 function face(dx,dy){return Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'back':'front'}
+function WalkingResident({n}){
+ const moving=n.moving&&n.sprite.startsWith('resident652-')
+ const src=art(moving?n.sprite.replace(/-0-0$/,'-1-'+(n.frame||0)):n.sprite)
+ const mirror=moving&&n.alternateStep
+ return <g transform={'translate('+n.x+' '+n.y+')'} style={{filter:n.area==='move2'?'hue-rotate(250deg)':n.area==='move1'?'hue-rotate(166deg)':undefined}}>
+   <image href={src} x="-19" y="-52" width="38" height="54" style={mirror?{clipPath:'inset(0 0 13% 0) fill-box'}:undefined}/>
+   {mirror&&<image href={src} x="-19" y="-52" width="38" height="54" transform="scale(-1 1)" style={{clipPath:'inset(87% 0 0 0) fill-box'}}/>}
+ </g>
+}
 function Player({pos,appearance,dir,frame:phase,vehicle}){const {frame,mirrorFeet}=walkPose(appearance,dir,phase);const custom=customAvatarURL(appearance,dir,frame),sprite=custom||art(avatarAsset(appearance,dir==='left'||dir==='right'?'side':dir,frame));return <g transform={'translate('+pos.join(' ')+')'}><ellipse rx="12" ry="4" fill="#19261c" opacity=".22"/>{vehicle&&<g transform={dir==='left'?'scale(-1 1)':undefined} shapeRendering="crispEdges">{vehicle==='horse'?<><path d="M-25 -25H15V-32H22V-48H29V-36H36V-25H25V-12H-24Z" fill="#a77b53" stroke="#573e2d" strokeWidth="3"/><path d="M-19 -13v14h7v-14M13 -13v14h7v-14M-25 -24l-8 9" fill="none" stroke="#694b35" strokeWidth="5"/><rect x="-9" y="-31" width="20" height="12" fill="#5e7084"/><rect x="27" y="-35" width="3" height="3" fill="#322a24"/></>:<><path d="M-35 -24L-23 -35H17L32 -25 38 -8H-38Z" fill={vehicle==='bananaCar'?'#dfbd46':'#b64d43'} stroke="#655039" strokeWidth="3"/><path d="M-19 -34H12L20 -24H-24Z" fill="#add0d5" stroke="#546968" strokeWidth="2"/><rect x="-27" y="-9" width="12" height="10" fill="#343233"/><rect x="18" y="-9" width="12" height="10" fill="#343233"/>{vehicle==='appleCar'&&<path d="M0 -36v-10h12v6H0" stroke="#638943" strokeWidth="4"/>}</>}</g>}<image href={sprite} x="-19" y={vehicle?-65:-53} width="38" height="55" transform={!custom&&dir==='left'?'scale(-1 1)':undefined} style={mirrorFeet?{clipPath:'inset(0 0 13% 0) fill-box'}:undefined}/>
-  {mirrorFeet && <image href={sprite} x="-19" y={vehicle?-65:-53} width="38" height="55" transform="scale(-1 1)" style={{clipPath:'inset(87% 0 0 0) fill-box'}}/>}</g>}
+  {mirrorFeet && <image href={sprite} x="-19" y={vehicle?-65:-53} width="38" height="55" transform={!custom&&dir==='left'?undefined:'scale(-1 1)'} style={{clipPath:'inset(87% 0 0 0) fill-box'}}/>}</g>}
 function Building({b,style=AREA_STYLES[b.area],label}){if(OPEN_VILLAGES.includes(b.area))return <FruitHouse b={b} label={label}/>;const {w,h,x,y}=b;const {wall,roof,trim,kind}=style;return <g transform={'translate('+x+' '+y+')'} shapeRendering="crispEdges"><rect x={-w/2+5} y={-h/2+8} width={w+4} height={h+5} fill="#1d2b20" opacity=".22"/><rect x={-w/2} y={-h/2+16} width={w} height={h-16} fill={wall} stroke="#5b5145" strokeWidth="3"/><rect x={-w/2-4} y={-h/2-10} width={w+8} height={h*.42} fill={roof}/><rect x={-w/2+6} y={-h/2-18} width={w-12} height="9" fill={roof}/><rect x={-w/2-4} y={-h/2+h*.42-10} width={w+8} height="5" fill="#3e3834" opacity=".7"/>{Array.from({length:Math.floor(w/14)},(_,i)=><rect key={i} x={-w/2+7+i*14} y={-h/2-7} width="5" height={h*.29} fill="#fff" opacity=".055"/>)}<rect x="-12" y={h/2-28} width="24" height="28" fill="#4b3e35" stroke={trim} strokeWidth="2"/>{[-1,1].map(k=><g key={k}><rect x={k*w*.27-7} y={h/2-25} width="14" height="15" fill={trim} stroke="#695d4b" strokeWidth="2"/><path d={'M '+k*w*.27+' '+(h/2-25)+' v15'} stroke="#76664b" strokeWidth="2"/></g>)}{kind==='castle'&&[-1,1].map(k=><g key={k}><rect x={k*(w/2-10)-11} y={-h/2-19} width="22" height={h*.9} fill={wall} stroke="#57515a" strokeWidth="2"/><path d={'M '+(k*(w/2-10)-15)+' '+(-h/2-19)+' v-14 h8 v6 h8 v-6 h8 v6 h6 v8 Z'} fill={roof}/></g>)}{label&&<text x="0" y={h/2+35} textAnchor="middle" fontSize="16" fill="#fff1d3" stroke="#394235" strokeWidth="4" paintOrder="stroke">{label}</text>}</g>}
 function Tree({t}){return <g transform={'translate('+t.x+' '+t.y+') scale('+t.scale+')'} shapeRendering="crispEdges"><ellipse rx="15" ry="6" fill="#253c29" opacity=".18"/><rect x="-5" y="-26" width="10" height="28" fill="#72523b"/><rect x="-4" y="-22" width="3" height="22" fill="#9a7852"/><path d="M-11 -61H11V-55H23V-44H31V-23H23V-15H-23V-22H-31V-44H-23V-54H-11Z" fill={['#365b38','#3e6540','#486d39'][t.shade]}/><path d="M-18 -48H-7V-60H13V-51H23V-36H9V-27H-23V-36H-28V-43H-18Z" fill={['#547e43','#5c874c','#62864a'][t.shade]}/><path d="M-14 -50H-3V-56H7V-48H14V-43H-14Z" fill="#93a85b" opacity=".58"/></g>}
 function Terrain67(){
@@ -76,7 +85,7 @@ export function WorldWalk({state:baseState,keybind=DEFAULT_KEYS,onTravel,onEnter
   for(const [id,[x,y]] of Object.entries(world(state).parked||{}))if(visible(x,y))sorted.push({y,key:'mount-'+id,node:<text x={x} y={y} textAnchor="middle" fontSize="22">{id==='horse'?'🐴':id==='appleCar'?'🚗':'🏍️'} {mounts[id]?.name}</text>})
   for(const id of ['witch','tree']){const [x,y]=ancientAnchor(id);if(visible(x,y))sorted.push({y:y,key:'ancient-'+id,node:<AncientTree id={id}/>})}
  for(const n of visibleNPCs(state,visible))sorted.push({y:n.y,key:n.id,node:<FieldResident n={n} locked={!!entryReason(state,n.area)}/>});}
- if(!city){for(const n of homeServiceNPCs(state,visible).filter(n=>visible(n.x,n.y)))sorted.push({y:n.y,key:n.id,node:<g><image href={art(n.moving&&n.sprite.startsWith('resident652-')?n.sprite.replace(/-0-0$/,'-1-'+(n.frame||0)):n.sprite)} style={{filter:n.area==='move2'?'hue-rotate(250deg)':n.area==='move1'?'hue-rotate(166deg)':undefined}} x={n.x-19} y={n.y-52} width="38" height="54"/><text x={n.x} y={n.y-57} textAnchor="middle" fill="#fff3d0" stroke="#35412e" strokeWidth="3" paintOrder="stroke" fontSize="13">{n.name}</text></g>});
+ if(!city){for(const n of homeServiceNPCs(state,visible).filter(n=>visible(n.x,n.y)))sorted.push({y:n.y,key:n.id,node:<g><WalkingResident n={n}/><text x={n.x} y={n.y-57} textAnchor="middle" fill="#fff3d0" stroke="#35412e" strokeWidth="3" paintOrder="stroke" fontSize="13">{n.name}</text></g>});
  for(const market of stalls)if(visible(market.x,market.y)){
    sorted.push({y:market.y,key:'night-market-'+market.id,node:<g transform={'translate('+market.x+' '+market.y+')'}>
      <ellipse rx="23" ry="7" fill="#261e26" opacity=".38"/>
@@ -101,7 +110,7 @@ export function WorldWalk({state:baseState,keybind=DEFAULT_KEYS,onTravel,onEnter
    const [x,y]=guard.post
    if(!visible(x,y))continue
    const post=guardPosition(state,guard)
-   sorted.push({y:post[1],key:'guard-'+guard.id,node:<Sentry post={post} locked={locked}/>})
+   sorted.push({y:post[1],key:'guard-'+guard.id,node:<Sentry post={post} locked={locked} request={guardPending(state,guard.area)?"전달":locked&&guardNeeds[guard.area]?"부탁":""}/>})
  }
  for(const sign of signs){
    if(visible(sign.x,sign.y)) sorted.push({y:sign.y+1,key:sign.id,node:<VillageSign sign={sign} label={sign.label} palette={AREA_STYLES[sign.area]||AREA_STYLES.home} locked={false}/>})
@@ -109,7 +118,7 @@ export function WorldWalk({state:baseState,keybind=DEFAULT_KEYS,onTravel,onEnter
  }
  if(state.spouse)sorted.push({y:walk.pos[1]-5,key:'spouse',node:<g transform={'translate('+(walk.pos[0]-30)+' '+(walk.pos[1]-5)+')'}><title>{world(state).location==='witch'?'루나 · 포탈 주변에서 마력이 느껴져요.':isNight(state)?'루나 · 밤길이니 조심해요.':'루나 · 같이 둘러봐요.'}</title><image href={art('demon-princess')} x="-16" y="-47" width="32" height="47"/></g>})
  sorted.push({y:walk.pos[1],key:'player',node:<Player pos={walk.pos} appearance={state.appearance} dir={walk.dir} frame={walk.frame} vehicle={world(state).vehicle}/>});sorted.sort((a,b)=>a.y-b.y);
- return <div className="w64-walk field65-walk">{mapOpen?<div className="field65-atlas"><MiniMap64 state={state} position={walk.pos}/></div>:<svg style={{background:isNight(state)?"#071641":"#4d6941"}} viewBox={[cx,cy,VIEW_W,VIEW_H].join(' ')} className="w64-scene field65-scene" aria-label="자유 이동 월드 필드" role="img"><defs><clipPath id="field-camera"><rect x={cx} y={cy} width={VIEW_W} height={VIEW_H}/></clipPath></defs><g clipPath="url(#field-camera)">{city?<><rect width={FIELD_W} height={FIELD_H} fill="#26344b"/><rect x="222" y="3548" width="276" height="220" fill="#7994a0" stroke="#9cd5e0" strokeWidth="5"/><path d="M232 3650H488M360 3558V3758" stroke="#bfdae0" strokeWidth="12"/><text x="360" y="3578" textAnchor="middle" fill="#fff" fontSize="18">미래 신도시 · 포탈 광장</text></>:<Ground state={state}/>}
+ return <div className="w64-walk field65-walk">{mapOpen?<div className="field65-atlas"><MiniMap64 state={state} position={walk.pos}/></div>:<svg preserveAspectRatio="xMidYMid meet" style={{background:isNight(state)?"#071641":"#4d6941"}} viewBox={[cx,cy,VIEW_W,VIEW_H].join(' ')} className="w64-scene field65-scene" aria-label="자유 이동 월드 필드" role="img"><defs><clipPath id="field-camera"><rect x={cx} y={cy} width={VIEW_W} height={VIEW_H}/></clipPath></defs><g clipPath="url(#field-camera)">{city?<><rect width={FIELD_W} height={FIELD_H} fill="#26344b"/><rect x="222" y="3548" width="276" height="220" fill="#7994a0" stroke="#9cd5e0" strokeWidth="5"/><path d="M232 3650H488M360 3558V3758" stroke="#bfdae0" strokeWidth="12"/><text x="360" y="3578" textAnchor="middle" fill="#fff" fontSize="18">미래 신도시 · 포탈 광장</text></>:<Ground state={state}/>}
  {!city&&visible(636,240)&&<g><rect x="484" y="0" width="304" height="240" fill="#286585"/><path d="M495 190h270M520 150h200M540 100h210" stroke="#80cede" strokeWidth="5"/><text x="636" y="237" fill="white" textAnchor="middle" fontSize="18">왕국 북해 · 선착장</text></g>}
  {!city&&<StreetLights visible={visible} night={isNight(state)}/>}
  {sorted.map(x=><g key={x.key}>{x.node}</g>)}{isNight(state)&&<NightField visible={visible} cx={cx} cy={cy} city={city}/>}</g></svg>}

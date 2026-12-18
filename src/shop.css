@@ -251,7 +251,7 @@ html,body,#root{width:100%;min-width:0;margin:0}html{overflow-x:hidden;scrollbar
 
 .hud{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;white-space:nowrap}
 .hud>*{flex:none}
-.hud .gold{box-sizing:border-box;width:13ch;text-align:center;font-variant-numeric:tabular-nums}
+.hud .gold{box-sizing:border-box;width:calc(12ch + 24px);text-align:center;font-variant-numeric:tabular-nums}
 
 .proposal-banana{animation:walk-in 1.6s ease-out}
 @keyframes walk-in{from{top:270px}to{top:180px}}

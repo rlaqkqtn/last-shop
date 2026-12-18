@@ -1,3 +1,4 @@
+import {guardPending} from "./world64.js"
 import {residential,closed,wallAt,districts,resident,residentLine} from './districts.js'
 import {markCut,stump} from './forestry.js'
 import {centres,toField,tile,shoreDistance,terrainBlocked} from './map67.js'
@@ -111,7 +112,7 @@ export function guardPosition(s,g){
   return [g.x,g.y]
 }
 export function guardNear(s,p){
-  return sentries.find(g=>distance(p,guardPosition(s,g))<46 && (residential(g.area)||guardLocked(s,g)))
+  return sentries.find(g=>distance(p,guardPosition(s,g))<46 && (residential(g.area)||guardLocked(s,g)||guardPending(s,g.area)))
 }
 export const insideFence=(p,f,pad=0)=>p[0]>f.left-pad&&p[0]<f.right+pad&&p[1]>f.top-pad&&p[1]<f.bottom+pad;
 export const villageGateNear=p=>fences.find(f=>OPEN_VILLAGES.includes(f.id)&&sides(f).some(seg=>{const [a,b,c,d]=seg,h=b===d;return Math.abs((h?p[1]:p[0])-(h?b:a))<45&&openings(f,seg).some(([l,r])=>(h?p[0]:p[1])>=l&&(h?p[0]:p[1])<=r)}))?.id;
@@ -143,7 +144,7 @@ residents.push(
   {id:'royal-hero',area:'kingdom',role:'hero',job:'용사',name:'왕국 용사 레온',sprite:'hero-0-0-0',personality:'성실함',x:kx-90,y:ky+80,line:'성 앞에서 기다리고 있었어요. 결혼 소식은 예식 담당자에게 물어보세요.'},
   {id:'royal-wedding',area:'kingdom',role:'wedding',job:'예식 담당자',name:'예식 담당자 리아',sprite:'resident652-2-0-0',personality:'차분함',x:kx+65,y:ky+104,line:'용사와 마왕의 딸의 결혼식 초대장을 확인해 드릴게요.'})
 export const homeServiceNPCs=(state,visible=()=>true)=>residents
-  .filter(n=>n.role!=='agent'||world(state).home==='home')
+  .filter(n=>n.role!=='agent'||(world(state).home==='home'&&!['completed','closed'].includes(state.world64?.residents?.[n.id]?.quest)))
   .filter(n=>visible(n.x,n.y))
   .map(n=>({...wander(n,state),line:residentLine(state,n),quest:state.world64?.residents?.[n.id]?.quest||'available'}))
   .concat(roamingMerchants(state))
@@ -178,7 +179,7 @@ export function gateNear(state,p){return gates.find(g=>g.e.type!=='broken'&&g.e.
 export function entranceNear(p,city=false){return (city?['city']:LAND_IDS).map(id=>({id,d:distance(p,OPEN_VILLAGES.includes(id)?pointOf(id):doorOf(id))})).filter(n=>n.d<=40).sort((a,b)=>a.d-b.d)[0]?.id||null}
 // A walker can overlap the player even while idle.
 const solidNPC = n => ['king','leader','taxi','mount','guard'].includes(n.role);
-function wander(n,state){if(!state.fieldClock||solidNPC(n)||['agent','hero','wedding'].includes(n.role))return n;const seed=[...n.id].reduce((a,c)=>a+c.charCodeAt(0),0),t=state.fieldClock*.00065+seed,dx=Math.sin(t)*24,dy=Math.sin(t*.7)*18,q=[n.x+dx,n.y+dy];if(buildings.some(b=>Math.abs(q[0]-b.x)<b.w/2+19&&Math.abs(q[1]-b.y)<b.h/2+19)||fenceBlocked(state,q,12)||riverDist(q)<48||nearbyTrees(...q).some(t=>distance(q,[t.x,t.y])<25)||PATHS.some(e=>e.type==='road'&&roadDistance(q,e)<22))return n;return {...n,x:q[0],y:q[1],moving:true,frame:Math.floor((state.fieldClock||0)/180)%2};}
+function wander(n,state){if(!state.fieldClock||solidNPC(n)||['agent','hero','wedding'].includes(n.role))return n;const seed=[...n.id].reduce((a,c)=>a+c.charCodeAt(0),0),t=state.fieldClock*.00065+seed,dx=Math.sin(t)*24,dy=Math.sin(t*.7)*18,q=[n.x+dx,n.y+dy];if(buildings.some(b=>Math.abs(q[0]-b.x)<b.w/2+19&&Math.abs(q[1]-b.y)<b.h/2+19)||fenceBlocked(state,q,12)||riverDist(q)<48||nearbyTrees(...q).some(t=>distance(q,[t.x,t.y])<25)||PATHS.some(e=>e.type==='road'&&roadDistance(q,e)<22))return n;return {...n,x:q[0],y:q[1],moving:true,frame:Math.floor(state.fieldClock/180)%2,alternateStep:Math.floor(state.fieldClock/180)%4===3};}
 function roamingMerchants(state){if(!canExplore(state))return [];return PATHS.filter(e=>e.type==='road'&&e.a!=='witch'&&e.b!=='witch').filter((_,i)=>i%4===1).slice(0,3).map((e,i)=>{const k=Math.floor(e.samples.length*.2)+Math.floor(e.samples.length*.6*(.5+.5*Math.sin((state.fieldClock||0)/12000+i))),p=e.samples[k];return {id:'roamer-'+i,name:'떠돌이 상인',role:'roamer',sprite:'resident652-1-1-'+Math.floor((state.fieldClock||0)/180)%2,x:p[0],y:p[1],line:'여행 중 발견한 물건을 판매합니다.',moving:true}});}
 export function fieldBlocked(state,p,profile=profileFor(state),from=null){
  const [x,y]=p,r=profile.radius,city=world(state).location==='city';

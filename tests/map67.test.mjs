@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {newWorld,helpGuard,guardNeeds,canEnter,skipRest} from '../src/world64.js'
+import {newWorld,acceptGuard,helpGuard,guardNeeds,canEnter,skipRest} from '../src/world64.js'
 import {fieldBlocked,trees,nearbyTree,clearTree,pointOf,sentries,guardNear,MAP_SCHEMA,savedPosition,spawnAt} from '../src/field65.js'
 import {fieldTerrain,toField} from '../src/map67.js'
 import {nextDayState} from '../src/transactions.js'
@@ -37,9 +37,11 @@ test('guard supplies unlock only the intended area, once, without consuming equi
     assert.equal(guardNear(s,guard.post).area,id)
     assert.ok(fieldBlocked(s,guard.post))
     const base={...s,items:[{id:1,stock:2,icon}]}
-    const equipped={...base,equipment:{weapon:1}}
+    assert.equal(helpGuard(base,id),base)
+    const accepted=acceptGuard(base,id)
+    const equipped={...accepted,equipment:{weapon:1}}
     assert.equal(helpGuard(equipped,id),equipped)
-    const n=JSON.parse(JSON.stringify(helpGuard(base,id)))
+    const n=JSON.parse(JSON.stringify(helpGuard(accepted,id)))
     assert.equal(n.items[0].stock,1)
     assert.ok(canEnter(n,id))
     assert.ok(!fieldBlocked(n,guard.post))

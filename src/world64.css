@@ -29,3 +29,6 @@
 .field653-local{max-height:90%;overflow:auto}
 
 .interior-lights{display:none}.w64-night65 .interior-lights{display:inline}
+
+.w65 .field65-time{position:sticky;top:0;z-index:12;width:fit-content;max-width:100%;padding:4px 10px;background:#151d39;font-variant-numeric:tabular-nums}
+.w65.w64-night65 .w64-walk>.w64-scene{background:#071641;border-color:#303955;overflow:hidden}

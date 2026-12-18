@@ -29,8 +29,8 @@ test('special guests wait for settlement and the end of monster hours',()=>{
   assert.ok(specialGuestHours({...s,world64:newWorld()}))
 })
 
-test('alternate front steps preserve authored costumes and side frames',()=>{
+test('alternate built-in steps in all directions and preserve authored costumes',()=>{
   assert.deepEqual([0,1,2,3].map(i=>walkPose({},'front',i).mirrorFeet),[false,false,false,true])
-  for(const dir of ['back','left','right','side']) assert.deepEqual(walkPose({},dir,3),{frame:1,mirrorFeet:false})
+  for(const dir of ['back','left','right','side']) assert.deepEqual(walkPose({},dir,3),{frame:1,mirrorFeet:true})
   for(const a of [{frames:{front1:'authored'}},{costume:'banana'}]) assert.equal(walkPose(a,'front',3).mirrorFeet,false)
 })

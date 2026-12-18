@@ -69,3 +69,12 @@ ENDING_REPORT.md 참조. Node 테스트 48/48 통과, 빌드 및 브라우저 �
 - tests/browser04.mjs, tests/browser67.mjs 확장. 샌드박스 Chrome GPU 초기화 실패 후 임시 프로필로 권한 승인 실행. 병렬 실행 시간 초과, 충돌 지형에 둔 테스트 좌표, 8일차 선택과 새벽 연출 대기 누락을 수정했다. node tests/browser67.mjs, node tests/browser67.mjs --integration, node tests/browser67.mjs --integration --mobile 순차 실행 모두 통과. 창 옵션은 1440×800 및 420×860.
 - npm.cmd run build 성공. JS 607.93 kB 번들 경고. git diff --check 통과. 소스 ZIP은 추적 파일과 새 소스·테스트·보고서로 구성하고 기존 ZIP 및 개인 데이터는 제외한다.
 - 다음 검증은 실사용 저장, 전체 화면 전환, 모든 NPC의 시각 확인, 숲 엔딩 포함 장기 회차다.
+
+## 2026-12-18 · 0.67.0-dev.7
+- git status -sb, git diff --stat, git diff --cached --stat, git ls-remote origin HEAD 확인. 최초 네트워크 제한 후 승인 환경에서 3136ab4 일치. 기존 로컬 ZIP과 로그 유지. 푸시·배포 없음.
+- handoff/STABILITY_07.md에 10건별 파일, 변경점, 재현 범위와 미검증 기록. package.json, package-lock.json, App.jsx 개발판 07. 정식 승격 보류.
+- tests/map67.test.mjs는 수락 전 물품 전달 금지와 수락 후 기존 검사, tests/village67.test.mjs는 기존 앞 방향 전용 기대를 사방 교대로 변경. tests/stability07.test.mjs 4건 추가. tests/browser04.mjs에 야간 카메라 범위와 여백 검사 추가.
+- node --test tests/*.test.mjs 66/66. npm.cmd run build 성공, JS 618.38 kB 청크 경고. git -c core.safecrlf=false diff --check 통과.
+- node tests/browser67.mjs 및 --mobile, --integration, --integration --mobile 통과. 샌드박스 Chrome 캐시 접근 실패 후 승인 환경에서 임시 프로필로 재실행. 1440×800, 420×860.
+- node tests/simulate06.mjs 실행. 흥정 0단계 500/500 파산(중앙 17일), 8단계 0/500 파산, 무한 8단계 0/30 파산. 경제 조정 없이 추후 검토.
+- 다음 작업은 사용자 장기 저장에서 노파·담당자·묶음 소실 재현, 실제 전체 화면 및 의상별 보행 육안 검사, 전 엔딩 완주. 소스 LAST-SHOP-v067-dev-07.zip.

@@ -10,7 +10,6 @@ export function quoteRaise(hero,item,price,rating,level=0){
   const rate=({'바나나':.02,'성급함':.06,'느긋함':.03,'구두쇠':.05})[hero.personality]??.04
   const left=Math.max(0,hero.left-hero.max*rate*step/(item.price*.05))
   const limit=saleLimit({...hero,left},item,rating,level)
-  const floor=hero.max*(({성급함:.15,느긋함:.02,구두쇠:.1,까다로움:.12})[hero.personality]??.05)
-  const accepted=left>floor&&price+step<=limit
+  const accepted=left>0&&price+step<=limit
   return {left,limit,accepted,price:accepted?price+step:price}
 }
